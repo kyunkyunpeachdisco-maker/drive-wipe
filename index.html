@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
   // ふつうに開くと、見るだけの画面になる。台本づくりや細かい設定の画面は ?edit を付けて開く
-  window.APP_VERSION = 'v0.23.6'.startsWith('v') || /^master-/.test('v0.23.6') ? 'v0.23.6' : '開発版';
+  window.APP_VERSION = 'v0.23.7'.startsWith('v') || /^master-/.test('v0.23.7') ? 'v0.23.7' : '開発版';
   // ?v=持ち主/リポジトリ/台本の名前 で開くと、その人が公開した台本を、接続なしで再生する
   (() => {
     const q = new URLSearchParams(location.search);
@@ -1991,6 +1991,17 @@
       </p>
     </details>
     <p class="hint">無料枠は1日10,000ユニット。コメント取得は1回1ユニットなので、通常は使い切りません。</p>
+  </section>
+
+  <section class="step">
+    <h3>ほかの端末から送ってもらう</h3>
+    <p class="hint">この画面でキーを貼れないとき（AI が開いている画面など）は、スマホなどから送ってもらえます。Gemini・YouTube・読み上げのキーを、まとめて受け取れます。</p>
+    <div class="row"><button id="btnKeysRecv" class="fixed">ほかの端末から送ってもらう</button></div>
+    <div id="keysRecvBox" hidden>
+      <p class="hint">次のページを、スマホなどで開いて送ってください。15分のあいだ、1回だけ使えます。</p>
+      <p class="hint" style="word-break:break-all"><a id="keysRecvLink" target="_blank" rel="noopener noreferrer"></a></p>
+    </div>
+    <p class="hint" id="keysRecvMsg"></p>
   </section>
 
   <div class="row" style="margin-top:20px">
@@ -8290,6 +8301,41 @@ $("btnSave").onclick = () => {
   lsSet("model", $("model").value.trim() || "gemini-3.6-flash");
   $("dlg").close();
 };
+// ほかの端末からキーを送ってもらう（送る側は secret.html。部品は secret-receive.js、正本は game-relay の client/secret/）
+// 届いたキーだけを、手で入れて保存したときと同じ所に保存する。届かなかったキーは変えない。値は画面の文に出さない
+let keysRecvStop = null;
+function startKeysRecv() {
+  if (keysRecvStop) keysRecvStop();
+  const say = (t, c = "") => { $("keysRecvMsg").textContent = t; $("keysRecvMsg").className = "hint " + c; };
+  const stop = keysRecvStop = secretReceive({
+    app: "drive-wipe",
+    fields: SECRET_APP.fields.filter(f => ["gemini-api-key", "yt-api-key", "gtts-api-key"].includes(f.k)),
+    onLink: url => { $("keysRecvLink").href = $("keysRecvLink").textContent = url; $("keysRecvBox").hidden = false; },
+    onState: (t, c) => { if (c) { $("keysRecvBox").hidden = true; if (keysRecvStop === stop) keysRecvStop = null; } say(t, c); },
+    onGot: v => {
+      const got = [];
+      if (v["gemini-api-key"]) { lsSet("gemini-api-key", v["gemini-api-key"]); $("geminiKey").value = v["gemini-api-key"]; got.push("Gemini"); }
+      if (v["yt-api-key"]) { lsSet("yt-api-key", v["yt-api-key"]); $("ytKey").value = v["yt-api-key"]; got.push("YouTube"); }
+      if (v["gtts-api-key"]) { lsSet("gtts-api-key", v["gtts-api-key"]); $("gttsKey").value = v["gtts-api-key"]; got.push("読み上げ"); refreshVoices(); }
+      for (const k of ["gemini-api-key", "yt-api-key", "gtts-api-key"]) if (v[k] && lsGet(k) !== v[k]) throw new Error("このブラウザに覚えられませんでした");
+      // 欄を、保存してある値に合わせる（このあと［保存］を押しても、欄の古い値で上書きしないように）
+      $("geminiKey").value = lsGet("gemini-api-key"); $("ytKey").value = lsGet("yt-api-key");
+      return `受け取って保存しました：${got.join("・")} のキー`;
+    },
+  });
+}
+$("btnKeysRecv").onclick = startKeysRecv;
+// 待っている途中でセットアップを閉じたら、待つのをやめて、使えなくなったアドレスを消す
+$("dlg").addEventListener("close", () => { if (keysRecvStop) { keysRecvStop(); keysRecvStop = null; $("keysRecvBox").hidden = true; $("keysRecvMsg").textContent = ""; } });
+// #receive-keys：セットアップを開いて、ほかの端末からキーを送ってもらうのを待つ（AI が開く画面で使う。開いたままの画面で、もう一度開いたときも）
+const keysRecvByHash = () => {
+  if (window.SHARE || location.hash !== "#receive-keys") return;
+  history.replaceState(null, "", location.pathname + location.search);
+  if (!$("dlg").open) $("dlg").showModal();
+  startKeysRecv();
+};
+setTimeout(keysRecvByHash, 0);   // 起動時の画面（台本の一覧）が開いてから、その上に出す
+addEventListener("hashchange", keysRecvByHash);
 $("btnFeedFetch").onclick = async () => {
   const btn = $("btnFeedFetch");
   btn.disabled = true;
@@ -9575,7 +9621,7 @@ $("btnCopy").onclick = async () => {
     const say = (t, c = "") => { $("wRecvMsg").textContent = t; $("wRecvMsg").className = "hint " + c; };
     const stop = recvStop = secretReceive({
       app: "drive-wipe",
-      fields: SECRET_APP.fields,
+      fields: SECRET_APP.fields.filter(f => ["data-repo", "github-pat"].includes(f.k)),
       onLink: url => { $("wRecvLink").href = $("wRecvLink").textContent = url; $("wRecvBox").hidden = false; },
       onState: (t, c) => { if (c) { $("wRecvBox").hidden = true; if (recvStop === stop) recvStop = null; } say(t, c); },
       onGot: async v => {

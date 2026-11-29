@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
   // ふつうに開くと、見るだけの画面になる。台本づくりや細かい設定の画面は ?edit を付けて開く
-  window.APP_VERSION = 'v0.23.3'.startsWith('v') || /^master-/.test('v0.23.3') ? 'v0.23.3' : '開発版';
+  window.APP_VERSION = 'v0.23.4'.startsWith('v') || /^master-/.test('v0.23.4') ? 'v0.23.4' : '開発版';
   // ?v=持ち主/リポジトリ/台本の名前 で開くと、その人が公開した台本を、接続なしで再生する
   (() => {
     const q = new URLSearchParams(location.search);
@@ -3742,9 +3742,9 @@ function moodStep(now, dt) {
 const smooth01 = v => v * v * (3 - 2 * v);
 // 表情に合わせた効果音と記号（漫符）。設定の「キャラクター」で、それぞれ消せる。
 // 音は、録った音（SE_FILES）があればそれを、なければその場で合成したものを鳴らす。同じ種類が続かないよう、種類ごとに間をあける。
-// 効果音は鳴らしすぎると安っぽくなるので、ほほえみ（いちばんよく出る顔）では鳴らさない。ほかの表情は、記号と一緒に鳴らす
+// 効果音は鳴らしすぎると安っぽくなるので、同じ種類の音は間をあける（ほほえみは、いちばんよく出る顔なので長めに）
 const FX = {
-  smile:     { mark: "heart",    se: "",         gap: 15000 },
+  smile:     { mark: "heart",    se: "heart",    gap: 15000 },
   laugh:     { mark: "hearts",   se: "heart",    gap: 8000 },
   dreamy:    { mark: "hearts",   se: "heart",    gap: 8000 },
   wink:      { mark: "sparkle",  se: "kiran",    gap: 6000 },

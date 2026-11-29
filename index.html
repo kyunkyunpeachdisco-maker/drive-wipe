@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
   // ふつうに開くと、見るだけの画面になる。台本づくりや細かい設定の画面は ?edit を付けて開く
-  window.APP_VERSION = 'v0.23.7'.startsWith('v') || /^master-/.test('v0.23.7') ? 'v0.23.7' : '開発版';
+  window.APP_VERSION = 'v0.23.8'.startsWith('v') || /^master-/.test('v0.23.8') ? 'v0.23.8' : '開発版';
   // ?v=持ち主/リポジトリ/台本の名前 で開くと、その人が公開した台本を、接続なしで再生する
   (() => {
     const q = new URLSearchParams(location.search);
@@ -3897,14 +3897,14 @@ function playSe(name) {
   } catch (e) {}
 }
 // 小話のあいだだけ使う、手のしぐさ。ハンドルから片手を離す（amt は離している度合い 0〜1）
-let handName = "", handWant = 0, handAmt = 0, handAt = 0, faceCam = 0, faceCamUntil = 0, faceFull = 0;   // faceCamUntil まで、顔ごとこちらを向く（強い表情）
+let handName = "", handWant = 0, handAmt = 0, handAt = 0, faceCam = 0, faceCamUntil = 0, faceFull = 0;   // faceCamUntil まで、首をこちらへ向ける（強い表情）
 function setHand(name) {
   if (["wave", "raise", "point", "drink"].includes(name)) { handName = name; handWant = 1; handAt = performance.now(); }
   else handWant = 0;
 }
 function handStep(dt) {
   handAmt = handWant ? Math.min(1, handAmt + dt / 350) : Math.max(0, handAmt - dt / 450);
-  const strong = performance.now() < faceCamUntil, want = talkFace || window.__introOn || strong ? 1 : 0;
+  const strong = performance.now() < faceCamUntil, want = talkFace || window.__introOn ? 1 : 0;   // 顔ごと向くのは止まっているときだけ。走りながらの強い表情は、首を半分ほど向ける（faceFull）
   faceCam = want ? Math.min(1, faceCam + dt / 500) : Math.max(0, faceCam - dt / 600);
   faceFull = strong ? Math.min(1, faceFull + dt / 500) : Math.max(0, faceFull - dt / 600);
   return { hand: { name: handName, amt: smooth01(handAmt), t: (performance.now() - handAt) / 1000 }, faceCam: smooth01(faceCam), faceFull: smooth01(faceFull) };
@@ -6666,8 +6666,8 @@ if (THREE && VRMLoaderPlugin) {
         hd.getWorldPosition(gazeV);
         const cx = camera.position.x - gazeV.x, cy = camera.position.y - gazeV.y, cz = camera.position.z - gazeV.z;
         const yaw = Math.atan2(fwdSign * cx, fwdSign * cz);
-        // 強い表情のときは、目が横に寄らないよう、顔をまっすぐこちらへ向ける
-        const turn = Math.min(1, 0.3 + 0.6 * (s.faceCam || 0) + 0.1 * (s.faceFull || 0)) * (1 - 0.75 * (s.peek || 0));   // 小話のあいだは、顔ごと向く。目だけで見るときは、顔はほぼ前のまま
+        // 強い表情のときは、目が横に寄りすぎないよう、首も半分ほどこちらへ向ける（運転中なので、顔ごとは向けない）
+        const turn = Math.min(1, 0.3 + 0.6 * (s.faceCam || 0) + 0.25 * (s.faceFull || 0)) * (1 - 0.75 * (s.peek || 0));   // 小話のあいだは、顔ごと向く。目だけで見るときは、顔はほぼ前のまま
         peekSide = Math.sign(yaw);
         turnYaw = Math.max(-0.95, Math.min(0.95, yaw)) * s.gaze * turn;
         turnPitch = -Math.max(-0.3, Math.min(0.3, Math.atan2(cy, Math.hypot(cx, cz)))) * s.gaze * fwdSign * turn;

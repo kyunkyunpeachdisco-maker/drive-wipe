@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
   // ふつうに開くと、見るだけの画面になる。台本づくりや細かい設定の画面は ?edit を付けて開く
-  window.APP_VERSION = 'v0.23.5'.startsWith('v') || /^master-/.test('v0.23.5') ? 'v0.23.5' : '開発版';
+  window.APP_VERSION = 'v0.23.6'.startsWith('v') || /^master-/.test('v0.23.6') ? 'v0.23.6' : '開発版';
   // ?v=持ち主/リポジトリ/台本の名前 で開くと、その人が公開した台本を、接続なしで再生する
   (() => {
     const q = new URLSearchParams(location.search);
@@ -1876,6 +1876,13 @@
       <p class="hint" id="wSetMsg"></p>
       <div class="row" style="margin-top:10px"><button id="wSetSave" class="fixed primary">保存して読み込む</button></div>
     </div>
+    <p class="note">この画面でトークンを貼れないとき（AI が開いている画面など）は、ほかの端末から送ってもらえます。</p>
+    <div class="row"><button id="wRecv" class="fixed">ほかの端末から送ってもらう</button></div>
+    <div id="wRecvBox" hidden>
+      <p class="note">次のページを、スマホなどで開いて送ってください。15分のあいだ、1回だけ使えます。</p>
+      <p class="note" style="word-break:break-all"><a id="wRecvLink" target="_blank" rel="noopener noreferrer"></a></p>
+    </div>
+    <p class="hint" id="wRecvMsg"></p>
     <p class="note">トークンの期限が切れたら、<a href="https://github.com/settings/personal-access-tokens/new?name=drive-wipe" target="_blank" rel="noopener">トークンの発行ページ</a>で作り直して、貼り直します。対象のリポジトリだけを選び、Contents を Read and write にします。</p>
   </div>
   <div class="page" data-name="other">
@@ -1993,6 +2000,8 @@
 </dialog>
 
 
+<script src="secret-config.js"></script>
+<script src="secret-receive.js"></script>
 <script>
 "use strict";
 
@@ -9557,6 +9566,28 @@ $("btnCopy").onclick = async () => {
     $("wSet").close();
     openPicker();   // ここで台本の一覧が出れば、接続は通っている
   };
+  // ほかの端末から接続を送ってもらう（送る側は secret.html。部品は secret-receive.js、正本は game-relay の client/secret/）
+  // この画面が使い捨ての鍵を作って中継役で待ち、送る側はその鍵で暗号にしてから送る。トークンは画面の文に出さない
+  let recvStop = null;
+  $("wRecv").onclick = () => startRecv();
+  function startRecv() {
+    if (recvStop) recvStop();
+    const say = (t, c = "") => { $("wRecvMsg").textContent = t; $("wRecvMsg").className = "hint " + c; };
+    const stop = recvStop = secretReceive({
+      app: "drive-wipe",
+      fields: SECRET_APP.fields,
+      onLink: url => { $("wRecvLink").href = $("wRecvLink").textContent = url; $("wRecvBox").hidden = false; },
+      onState: (t, c) => { if (c) { $("wRecvBox").hidden = true; if (recvStop === stop) recvStop = null; } say(t, c); },
+      onGot: async v => {
+        $("wRepo").value = v["data-repo"];
+        $("wPat").value = v["github-pat"];
+        try { await $("wSetSave").onclick(); } finally { $("wPat").value = ""; }
+        return `接続を受け取りました：${v["data-repo"]}`;
+      },
+    });
+  }
+  // 待っている途中で設定を閉じたら、待つのをやめて、使えなくなったアドレスを消す
+  $("wSet").addEventListener("close", () => { if (recvStop) { recvStop(); recvStop = null; $("wRecvBox").hidden = true; $("wRecvMsg").textContent = ""; } });
   // 台本選びで接続の失敗が出たら、直す入口を出す
   // 接続がまだ無いときは、準備の案内を一覧の場所に出す
   const NO_SCRIPT = "つながりました。まだ台本がありません。AIエージェントに台本を頼むと、ここに並びます。";
@@ -9728,6 +9759,15 @@ $("btnCopy").onclick = async () => {
   // 台本の一覧から始める。共有URLで開いたときは、動画の画面から始める
   $("wPlay").innerHTML = ICON_PLAY;
   if (!window.SHARE) openPicker();
+  // アドレスの終わりが #receive なら、データの接続を開いて、ほかの端末から送ってもらうのを待つ（AI が開く画面で使う）
+  const recvByHash = () => {
+    if (window.SHARE || location.hash !== "#receive") return;
+    history.replaceState(null, "", location.pathname + location.search);
+    openSet("ほかの端末から送ってもらうのを待っています。");
+    startRecv();
+  };
+  recvByHash();
+  addEventListener("hashchange", recvByHash);   // 開いたままの画面で、もう一度 #receive を開いたとき
   setTimeout(() => {
     syncHome();
     if (script) { if (!started) build(); return; }

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
   // ふつうに開くと、見るだけの画面になる。台本づくりや細かい設定の画面は ?edit を付けて開く
-  window.APP_VERSION = 'v0.23.10'.startsWith('v') || /^master-/.test('v0.23.10') ? 'v0.23.10' : '開発版';
+  window.APP_VERSION = 'v0.23.11'.startsWith('v') || /^master-/.test('v0.23.11') ? 'v0.23.11' : '開発版';
   // ?v=持ち主/リポジトリ/台本の名前 で開くと、その人が公開した台本を、接続なしで再生する
   (() => {
     const q = new URLSearchParams(location.search);
@@ -414,6 +414,9 @@
   }
   button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
   button:disabled { opacity: .5; cursor: default; }
+  /* キー・ターミナルへのボタン（新しいタブで開く） */
+  a.kgBtn { display: inline-block; padding: 9px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--fg); font-size: 16px; text-decoration: none; text-align: center; box-sizing: border-box; }
+  a.kgBtn[hidden], #wSet a.sh[hidden] { display: none; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
   .row > * { flex: 1; min-width: 120px; }
   .row > .fixed { flex: 0 0 auto; min-width: 0; }
@@ -1212,15 +1215,8 @@
     <details id="repoBox">
       <summary>リポジトリとの接続</summary>
       <p id="repoState"></p>
-      <p id="repoKgNote" hidden></p>
-      <label for="dataRepo">リポジトリ</label>
-      <input type="text" id="dataRepo" placeholder="例: yourname/drive-wipe-data（URL貼り付けも可）"
-               autocapitalize="off" autocorrect="off" spellcheck="false">
-      <label for="ghPat">トークン</label>
-      <input type="password" id="ghPat" placeholder="github_pat_..." autocapitalize="off" autocorrect="off" spellcheck="false">
-      <div class="row" style="margin-top:10px"><div class="fixed"><button id="btnRepoSave">接続を保存</button></div></div>
-      <p>トークンは、アプリがリポジトリを読み書きするための鍵です。見る画面の［設定］の［データの接続］と、同じ接続です。リポジトリをまだ作っていないときは、<a href="https://github.com/kyunkyunpeachdisco-maker/drive-wipe-data-template#readme" target="_blank" rel="noopener">準備の手順</a>を開きます。</p>
-      <p>トークンを<a id="repoKgLink" target="_blank" rel="noopener">キー・ターミナル</a>に登録しておくと、ここに入った状態で開きます。</p>
+      <p><a id="repoKgLink" class="kgBtn" target="_blank" rel="noopener">キー・ターミナルで設定する</a></p>
+      <p>リポジトリと、アプリがリポジトリを読み書きするためのトークンは、キー・ターミナルに登録します。見る画面の［設定］の［データの接続］と、同じ接続です。リポジトリをまだ作っていないときは、<a href="https://github.com/kyunkyunpeachdisco-maker/drive-wipe-data-template#readme" target="_blank" rel="noopener">準備の手順</a>を開きます。</p>
     </details>
   </section>
   </div>
@@ -1420,22 +1416,16 @@
     </div>
     <div class="row" style="margin-top:8px" id="gttsKeyRow">
       <div>
-        <label for="gttsKey">Google Cloud のAPIキー</label>
-        <input type="password" id="gttsKey" placeholder="AIza..." autocapitalize="off" autocorrect="off" spellcheck="false">
-        <p class="hint" id="gttsKgNote" hidden></p>
-        <p class="hint">キーを<a id="gttsKgLink" target="_blank" rel="noopener">キー・ターミナル</a>に登録しておくと、ここに入った状態で開きます。</p>
+        <label>読み上げ（Google Cloud）のAPIキー</label>
+        <p class="hint" id="gttsState"></p>
       </div>
-      <div class="fixed"><button id="btnGttsSave">保存して話者を取得</button></div>
-      <div class="fixed"><button id="btnGttsUseYt">YouTubeのキーを使う</button></div>
+      <div class="fixed"><a id="gttsKgLink" class="kgBtn" target="_blank" rel="noopener">キー・ターミナルで設定する</a></div>
     </div>
     <p class="hint" id="gttsHelp">
       Gemini音声とは<b>別のサービス</b>です（Cloud Text-to-Speech）。無料枠は
       <b>WaveNet・Standardが月400万文字、Neural2・Chirp3が月100万文字</b>で、
       ドライブ動画1時間ぶんの台本でも2万文字程度なので、実質使い切れません。<br>
-      手順：<a href="https://console.cloud.google.com/apis/library/texttospeech.googleapis.com" target="_blank" rel="noopener">① Cloud Text-to-Speech API を有効化</a>
-      → <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">② APIキーを発行</a> → ここに貼る。<br>
-      YouTubeのキーと<b>同じプロジェクト・同じキーが使えます</b>（キーに「APIの制限」を掛けている場合は、そこにCloud Text-to-Speech APIを追加してください）。
-      プロジェクトに請求先アカウントの紐付けを求められることがありますが、無料枠の内側なら請求は発生しません。
+      キーは、キー・ターミナルに「読み上げ（Google Cloud Text-to-Speech）」のキーとして登録します。登録すると、話者の一覧を取り直します。
     </p>
     <div class="row" style="margin-top:8px">
       <div>
@@ -1660,32 +1650,12 @@
     <p class="hint" id="repoHint">
       台本・音声・アバターを置いている、あなたのリポジトリです。台本と人物像は、ここからは書き換えません。
     </p>
-    <details>
-      <summary>初回の準備（3ステップ）</summary>
-      <p style="margin:8px 0"><b>ステップ1：プライベートリポジトリを作る</b><br>
-        <a href="https://github.com/new?name=drive-wipe-data&visibility=private" target="_blank" rel="noopener">
-          このリンクから作成（名前と非公開が入力済み）</a><br>
-        「Create repository」を押すだけです。すでに使いたいリポジトリがあれば、この手順は飛ばせます。
-      </p>
-      <p style="margin:8px 0"><b>ステップ2：Fine-grained トークンを発行する</b><br>
-        <a href="https://github.com/settings/personal-access-tokens/new?name=drive-wipe" target="_blank" rel="noopener">
-          このリンクから発行（Token nameが入力済み）</a><br>
-        Token name の例は <code>drive-wipe</code> です。次の3つを設定してください。
-      </p>
-      <ol style="margin:8px 0 8px 1.2em">
-        <li>Expiration：<code>90 days</code> か <code>Custom→1年後</code>（切れたら再発行して貼り直すだけです）</li>
-        <li>Repository access：<code>Only select repositories</code> → ステップ1のリポジトリを選ぶ</li>
-        <li>Repository permissions：<code>Contents: Read and write</code> だけ</li>
-      </ol>
-      <p style="margin:8px 0">「Generate token」を押し、表示された <code>github_pat_…</code> をコピーします。
-        <b>この画面を閉じるとトークンは二度と表示されません。</b></p>
-      <p style="margin:8px 0"><b>ステップ3：上の2つの欄に入れて「保存」</b><br>
-        複数の端末で使う場合は、同じ2つを各端末で入力してください。<br>
-        初回の保存時に、リポジトリへ案内ファイル（CLAUDE.md）を自動で作成します。これがあると、
-        claude.ai/code でこのリポジトリを開いたときにデータの場所と構造が伝わり、台本の書き換えを頼めます。
-        すでにCLAUDE.mdがある場合は何もしません。
-      </p>
-    </details>
+    <p class="hint">
+      リポジトリとトークンは、キー・ターミナルに登録します（声・アバターの設定の［リポジトリとの接続］から開けます）。<br>
+      初回の保存時に、リポジトリへ案内ファイル（CLAUDE.md）を自動で作成します。これがあると、
+      claude.ai/code でこのリポジトリを開いたときにデータの場所と構造が伝わり、台本の書き換えを頼めます。
+      すでにCLAUDE.mdがある場合は何もしません。
+    </p>
   </fieldset>
   </section>
   </div>
@@ -1777,7 +1747,7 @@
   <div id="makeNew">
     <p>台本は、キャラクターが動画に合わせて話すセリフを並べたものです。台本は、Claude Code などの AI エージェントに頼んで作ります。</p>
     <p>先に<a href="https://github.com/kyunkyunpeachdisco-maker/drive-wipe-data-template#readme" target="_blank" rel="noopener">準備の手順</a>を開いて、台本を置く場所を作ります。</p>
-    <p>準備の手順の5まで進んだら、［接続する］を押します。</p>
+    <p>準備の手順の4で、［接続する］を押して、キー・ターミナルにリポジトリとトークンを登録します。</p>
     <div class="row"><button id="makeConnect" class="fixed primary">接続する</button></div>
   </div>
   <div id="makeOld">
@@ -1871,32 +1841,21 @@
   </div>
   <div class="page" data-name="repo">
     <button type="button" class="sh bk" data-page="main"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="l">データの接続</span></button>
-    <p class="note">台本・音声・アバターを置いているリポジトリと、アプリがリポジトリを読み書きするためのトークンです。</p>
-    <p class="note">トークンを<a id="wKgLink" target="_blank" rel="noopener">キー・ターミナル</a>に登録しておくと、ここに入った状態で開きます。</p>
-    <p class="note" id="wKgNote" hidden></p>
+    <p class="note">台本・音声・アバターを置いているリポジトリと、アプリがリポジトリを読み書きするためのトークンです。どちらも、キー・ターミナルに登録します。</p>
+    <p class="note" id="wKgState"></p>
+    <a class="sh" id="wKgLink" target="_blank" rel="noopener"><span class="l">キー・ターミナルで設定する</span><span class="v plain">新しいタブで開きます</span></a>
     <div class="form">
-      <label for="wRepo">リポジトリ</label>
-      <input type="text" id="wRepo" placeholder="例: yourname/drive-wipe-data" autocapitalize="off" autocorrect="off" spellcheck="false">
-      <label for="wPat">トークン</label>
-      <input type="password" id="wPat" placeholder="github_pat_…（変えないときは空のまま）" autocapitalize="off" autocorrect="off" spellcheck="false">
       <p class="hint" id="wSetMsg"></p>
-      <div class="row" style="margin-top:10px"><button id="wSetSave" class="fixed primary">保存して読み込む</button></div>
+      <div class="row" style="margin-top:10px"><button id="wSetSave" class="fixed primary">リポジトリから読み込む</button></div>
     </div>
-    <p class="note">この画面でトークンを貼れないとき（AI が開いている画面など）は、ほかの端末から送ってもらえます。</p>
-    <div class="row"><button id="wRecv" class="fixed">ほかの端末から送ってもらう</button></div>
-    <div id="wRecvBox" hidden>
-      <p class="note">次のページを、スマホなどで開いて送ってください。15分のあいだ、1回だけ使えます。</p>
-      <p class="note" style="word-break:break-all"><a id="wRecvLink" target="_blank" rel="noopener noreferrer"></a></p>
-    </div>
-    <p class="hint" id="wRecvMsg"></p>
-    <p class="note">トークンの期限が切れたら、<a href="https://github.com/settings/personal-access-tokens/new?name=drive-wipe" target="_blank" rel="noopener">トークンの発行ページ</a>で作り直して、貼り直します。対象のリポジトリだけを選び、Contents を Read and write にします。</p>
+    <p class="note">キー・ターミナルで登録したら、この画面に戻って［リポジトリから読み込む］を押します。トークンの期限が切れたら、キー・ターミナルで発行し直して登録します。</p>
   </div>
   <div class="page" data-name="other">
     <button type="button" class="sh bk" data-page="main"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="l">そのほか</span></button>
     <button type="button" class="sh" id="wLog"><span class="l">再生の記録をコピー</span><span class="v plain" id="wLogV"></span></button>
     <p class="note">再生がおかしいときは、直後に記録をコピーして、作者に送ってください。</p>
     <div class="sh" style="cursor:default"><span class="l">バージョン</span><span class="v plain" id="wVer"></span></div>
-    <p class="note" id="wA2hs">iPhoneで上のタブやアドレスバーを消すには、Safariの共有メニューから「ホーム画面に追加」して、ホーム画面から開きます。ホーム画面から開いたときはSafariとは記憶が別なので、最初に「データの接続」を入れ直します。</p>
+    <p class="note" id="wA2hs">iPhoneで上のタブやアドレスバーを消すには、Safariの共有メニューから「ホーム画面に追加」して、ホーム画面から開きます。ホーム画面から開いたときはSafariとは記憶が別なので、最初に「データの接続」を設定し直します。</p>
   </div>
 </dialog>
 
@@ -1904,38 +1863,16 @@
 <dialog id="dlg">
   <h2 style="margin-top:0;font-size:17px">セットアップ</h2>
   <p class="hint" style="margin-bottom:16px">
-    キーはこの端末のブラウザ内（localStorage）にのみ保存されます。送信先はGoogleのAPIだけです。
+    キーは、キー・ターミナルに登録します（この端末のブラウザの中に置かれます）。送信先はGoogleのAPIだけです。
   </p>
 
   <section class="step">
     <h3><span class="num">1</span>Gemini APIキー<span style="color:var(--err)">（必須）</span></h3>
-    <ol>
-      <li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio のAPIキー画面</a>を開く<br>
-          <span style="font-size:12px">https://aistudio.google.com/apikey</span></li>
-      <li>「APIキーを作成」を押す</li>
-      <li>プロジェクトを選ぶ画面が出たら <b>新しいプロジェクトで作成</b> を選ぶ<br>
-          <span style="font-size:12px">既に使っているCloudプロジェクトがあればそれでも構いません。迷ったら新規で。</span></li>
-      <li>表示された <code>AIza…</code> をコピーして下に貼る</li>
-    </ol>
-    <input type="password" id="geminiKey" placeholder="AIza..."
-           autocapitalize="off" autocorrect="off" spellcheck="false">
-    <p class="hint" id="keysKgNote" hidden></p>
-    <p class="hint">キーを<a id="geminiKgLink" target="_blank" rel="noopener">キー・ターミナル</a>に登録しておくと、ここに入った状態で開きます。</p>
+    <p class="hint" id="geminiState"></p>
+    <p><a id="geminiKgLink" class="kgBtn" target="_blank" rel="noopener">キー・ターミナルで設定する</a></p>
     <p class="hint">
-      無料枠あり・カード登録不要。ただし<b>動画の解析は1日8時間まで</b>です。<br>
-      キーは後からでも同じ画面で再表示できるので、控えを取り損ねても大丈夫です。
+      無料枠あり・カード登録不要。ただし<b>動画の解析は1日8時間まで</b>です。
     </p>
-    <details>
-      <summary>新規と既存、どちらを選ぶべきか</summary>
-      <p style="margin:8px 0">
-        <b>新規を勧めます。</b>無料枠はプロジェクト単位なので、専用にしておけば他の用途と枠を食い合いません。
-        不要になったらプロジェクトごと消せますし、有効化するAPIもこのアプリの分だけで済みます。
-      </p>
-      <p style="margin:8px 0">
-        新規で作ると <code>gen-lang-client-0123456789</code> のような自動生成の名前が付きます。
-        <b>ステップ3でこの名前を選ぶ必要がある</b>ので、控えておいてください。
-      </p>
-    </details>
   </section>
 
   <section class="step">
@@ -1965,52 +1902,15 @@
   <section class="step">
     <h3><span class="num">3</span>YouTubeのコメント取得<span style="color:var(--sub)">（使うときだけ）</span></h3>
     <p class="hint" style="margin-top:0">
-      <b>YouTube専用のAPIキーを作ってください。</b>
-      AI Studioで作ったキーは Generative Language API 専用に発行されることが多く、
-      YouTube Data API を有効化しても、キーの「APIの制限」に追加できないため兼用できません。
+      YouTube Data API のキーを、キー・ターミナルに登録します。登録しないときは、Geminiのキーを使います。
     </p>
-    <ol>
-      <li><a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">プロジェクトを作成する</a>（名前は何でもよい。既存のものでも可）</li>
-      <li><a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3 を有効にする</a><br>
-          ※<b>画面上部のプロジェクト選択</b>が1のものになっているか確認</li>
-      <li><a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">認証情報</a>で「認証情報を作成」→「APIキー」<br>
-          ※<b>「サービスアカウントを介してAPI呼び出しを認証する」はチェックしない</b>（チェックすると使えなくなります）</li>
-      <li>できた <code>AIza…</code> を下に貼って「接続テスト」</li>
-    </ol>
+    <p class="hint" id="ytState"></p>
     <div class="row" style="margin-bottom:8px">
+      <a id="ytKgLink" class="kgBtn fixed" target="_blank" rel="noopener">キー・ターミナルで設定する</a>
       <button id="btnTestYt" class="fixed">接続テスト</button>
-      <button id="btnUseGemini" class="fixed">Geminiのキーを貼る</button>
     </div>
-    <input type="password" id="ytKey" placeholder="空欄ならGeminiのキーを使います"
-           autocapitalize="off" autocorrect="off" spellcheck="false">
     <p class="hint" id="ytTestResult"></p>
-    <p class="hint">キーを<a id="ytKgLink" target="_blank" rel="noopener">キー・ターミナル</a>に登録しておくと、ここに入った状態で開きます。</p>
-
-    <details>
-      <summary>Geminiのキーを兼用したい場合</summary>
-      <p style="margin:8px 0">
-        <b>多くの場合できません。</b>AI Studioのキーは Cloud Console の認証情報一覧に現れないか、
-        現れても「APIの制限」に YouTube Data API v3 を追加できません。試すなら、
-        キーのプロジェクトで YouTube Data API v3 を有効化したうえで、
-        認証情報からそのキーの制限に追加できるか確認してください。追加できなければ諦めて上の手順で作ってください。
-      </p>
-      <p style="margin:8px 0">
-        Cloud Console にプロジェクトが出てこないときは、<b>ログイン中のGoogleアカウントが違う</b>か、
-        プロジェクト選択ダイアログで<b>「すべて」タブを見ていない</b>のが原因のことが多いです。
-      </p>
-    </details>
     <p class="hint">無料枠は1日10,000ユニット。コメント取得は1回1ユニットなので、通常は使い切りません。</p>
-  </section>
-
-  <section class="step">
-    <h3>ほかの端末から送ってもらう</h3>
-    <p class="hint">この画面でキーを貼れないとき（AI が開いている画面など）は、スマホなどから送ってもらえます。Gemini・YouTube・読み上げのキーを、まとめて受け取れます。</p>
-    <div class="row"><button id="btnKeysRecv" class="fixed">ほかの端末から送ってもらう</button></div>
-    <div id="keysRecvBox" hidden>
-      <p class="hint">次のページを、スマホなどで開いて送ってください。15分のあいだ、1回だけ使えます。</p>
-      <p class="hint" style="word-break:break-all"><a id="keysRecvLink" target="_blank" rel="noopener noreferrer"></a></p>
-    </div>
-    <p class="hint" id="keysRecvMsg"></p>
   </section>
 
   <div class="row" style="margin-top:20px">
@@ -2020,8 +1920,6 @@
 </dialog>
 
 
-<script src="secret-config.js"></script>
-<script src="secret-receive.js"></script>
 <script src="keygate.js"></script>
 <script>
 "use strict";
@@ -2031,12 +1929,90 @@ const $ = id => document.getElementById(id);
 // 共有URLで開いたときは、アバターの調整値（player-）を、見る人の端末に書き込まない・読まない
 function lsGet(k, d = "") {
   if (window.SHARE && k.startsWith("player-")) return window.SHARE.settings[k] ?? d;
+  const c = credGet(k, d);
+  if (c !== null) return c;
   try { return localStorage.getItem(LS + k) ?? d; } catch (e) { return d; }
 }
 function lsSet(k, v) {
   if (window.SHARE && k.startsWith("player-")) { window.SHARE.settings[k] = String(v); return; }
   try { localStorage.setItem(LS + k, v); } catch (e) {}
 }
+
+/* ---------- トークン・キー（キー・ターミナル） ----------
+   リポジトリ・トークン・API キーは、キー・ターミナル（keygate.js）に登録した値を先に使う。無いときだけ、
+   この端末のアプリに前から保存してある値を使う。リポジトリとトークンは組で決める。毎回読み直すので、
+   ターミナルで入れ直したら、そのまま新しい値を使う。共有URLで開いた画面は、今までどおりターミナルを見ない。
+   値は画面の文・URL・ログに出さない */
+const KG_APP = "drive-wipe";
+const KG_SERVICE = { "gemini-api-key": "gemini", "yt-api-key": "youtube", "gtts-api-key": "gtts" };
+const kgOn = () => !!window.keygate && !window.SHARE;
+function lsOld(k, d = "") { try { return localStorage.getItem(LS + k) ?? d; } catch (e) { return d; } }
+function kgPair() {
+  if (!kgOn()) return null;
+  try {
+    const repo = keygate.findRepo(KG_APP), token = repo && keygate.getToken(repo, "owner-rw");
+    return token ? { repo, token } : null;
+  } catch (e) { return null; }
+}
+// トークン・キーの欄なら、使う値を返す。ほかの欄なら null（lsGet が、今までどおり読む）
+function credGet(k, d = "") {
+  if (k === "data-repo" || k === "github-pat") {
+    const t = kgPair();
+    return t ? (k === "data-repo" ? t.repo : t.token) : lsOld(k, d);
+  }
+  if (!KG_SERVICE[k]) return null;
+  if (kgOn()) { try { const v = keygate.getApiKey(KG_SERVICE[k]); if (v) return v; } catch (e) {} }
+  return lsOld(k, d);
+}
+function kgExpText(e) {
+  if (e === "none") return "期限なし";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(e || "")) return "期限不明";
+  const [y, m, dd] = e.split("-").map(Number), n = new Date();
+  const days = Math.round((Date.UTC(y, m - 1, dd) - Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())) / 86400000);
+  return `期限 ${e}・` + (days > 0 ? `あと ${days} 日` : days === 0 ? "今日まで" : `${-days} 日前に切れています`);
+}
+// 状況の文。what は "repo" か、キーの欄の名前（"gemini-api-key" など）。値は入れない
+function kgState(what) {
+  const repo = what === "repo", old = repo ? !!(lsOld("data-repo") && lsOld("github-pat")) : !!lsOld(what);
+  const OLD = (repo && old ? `${lsOld("data-repo")}：` : "") + "この端末のアプリに前から保存してある値で動いています。";
+  if (!window.keygate) return { on: old, text: "キー・ターミナルを読み込めませんでした。" + (old ? OLD : "") };
+  try {
+    if (repo) {
+      const t = kgPair(), info = t && keygate.getTokenInfo(t.repo, "owner-rw");
+      if (t) return { on: true, kg: true, text: `キー・ターミナルで登録済み：${t.repo}（${kgExpText(info?.expires)}）` };
+    } else {
+      const info = keygate.getKeyInfo(KG_SERVICE[what]);
+      if (info) return { on: true, kg: true, text: `キー・ターミナルで登録済み（${kgExpText(info.expires)}）` };
+    }
+  } catch (e) {}
+  if (old) return { on: true, text: OLD + "キー・ターミナルで取り込むと、期限も見張れます。" };
+  return { on: false, text: "未登録です。［キー・ターミナルで設定する］で登録します。" };
+}
+// 状況の文と、キー・ターミナルへのボタン（新しいタブ）を描く。back は戻ってくるアドレス
+function kgShow(stateEl, linkEl, what, back) {
+  const s = kgState(what);
+  stateEl.textContent = s.text;
+  let url = "";
+  if (window.keygate) try { url = what === "repo" ? keygate.setupUrl({ app: KG_APP, role: "owner-rw", back }) : keygate.setupUrl({ service: KG_SERVICE[what], back }); } catch (e) {}
+  if (url) linkEl.href = url; else linkEl.removeAttribute("href");
+  linkEl.hidden = !url;
+  return s;
+}
+// ほかのタブ（キー・ターミナル）で入れ直したとき・この画面に戻ってきたときに、状況を描き直す
+const kgWatchers = [];
+function kgOnChange(f) { kgWatchers.push(f); }
+const kgNotify = () => { for (const f of kgWatchers) try { f(); } catch (e) {} };
+addEventListener("storage", e => { if (e.key === null || String(e.key).startsWith("key-terminal-")) kgNotify(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) kgNotify(); });
+// #receive・#receive-keys（ほかの端末から送ってもらう入口）で開いたら、キー・ターミナルの受け取りへ回す。
+// データのリポジトリの CLAUDE.md に「#receive を開く」とあるので、その入口を残す
+function kgReceiveByHash() {
+  if (window.SHARE || !window.keygate || !/^#receive(-keys)?$/.test(location.hash)) return;
+  try { location.replace(keygate.receiveUrl({ back: location.origin + location.pathname + location.search })); } catch (e) {}
+}
+kgReceiveByHash();
+addEventListener("hashchange", kgReceiveByHash);
+
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 }
@@ -2566,7 +2542,7 @@ const gemini = {
     ["Algenib", "かすれ声"]
   ],
   async init() {
-    if (!lsGet("gemini-api-key")) throw new Error("Gemini APIキーが未設定です。台本ジェネレーターの設定で入れてください。");
+    if (!lsGet("gemini-api-key")) throw new Error("Gemini APIキーが未設定です。キー・ターミナルで登録してください。");
     return this.voices.map(([v, d]) => ({ id: v, name: `${v}（${d}）` }));
   },
   async synth(text, voiceName, rate, attempt = 0) {
@@ -2687,9 +2663,9 @@ async function gcloudError(res) {
   let m = "";
   try { m = (await res.json())?.error?.message || ""; } catch (e) {}
   if (/has not been used in project|is disabled/i.test(m))
-    return "このプロジェクトで Cloud Text-to-Speech API が有効になっていません。下のリンク①から有効化して、1〜2分待ってからやり直してください。";
+    return "このプロジェクトで Cloud Text-to-Speech API が有効になっていません。Cloud Console で有効化して、1〜2分待ってからやり直してください。";
   if (/API key not valid|API_KEY_INVALID/i.test(m))
-    return "APIキーが正しくありません。リンク②で発行したキーを貼り直してください。";
+    return "APIキーが正しくありません。キー・ターミナルで、正しいキーを登録し直してください。";
   if (/blocked|SERVICE_BLOCKED|not supported by this API/i.test(m))
     return "このキーは Cloud Text-to-Speech に使えません。キーの「APIの制限」に Cloud Text-to-Speech API を追加するか、制限なしのキーを作ってください。";
   if (/billing/i.test(m))
@@ -2777,26 +2753,24 @@ $("engine").onchange = () => {
   clearAudioCache(); refreshVoices();
 };
 
-$("btnGttsSave").onclick = () => {
-  const k = $("gttsKey").value.trim();
-  if (!k) { status("APIキーを入力してください。", "err"); return; }
-  lsSet("gtts-api-key", k);
-  refreshVoices();
-};
-$("btnGttsUseYt").onclick = () => {
-  const k = lsGet("yt-api-key");
-  if (!k) { status("YouTubeのキーが未設定です。台本ジェネレーターの設定で入れてください。", "err"); return; }
-  $("gttsKey").value = k;
-  lsSet("gtts-api-key", k);
-  refreshVoices();
-};
+// 読み上げ（Google Cloud）のキーは、キー・ターミナルで登録する。入れ直したら、話者の一覧を取り直す
+let gttsSeen = lsGet("gtts-api-key");
+function showGtts() {
+  kgShow($("gttsState"), $("gttsKgLink"), "gtts-api-key", location.origin + location.pathname + (window.WATCH_MODE ? "" : "?edit"));
+  const k = lsGet("gtts-api-key");
+  if (k === gttsSeen) return;
+  gttsSeen = k;
+  if (!window.WATCH_MODE && $("engine").value === "gcloud") { clearAudioCache(); refreshVoices(); }
+}
+showGtts();
+kgOnChange(showGtts);
 $("voice").onchange = () => { lsSet("player-voice-" + $("engine").value, $("voice").value); clearAudioCache(); };
 $("ttsModel").onchange = () => { lsSet("tts-model", $("ttsModel").value); clearAudioCache(); };
 
 // モデル名は入れ替わる。今そのキーで使えるものをAPIに聞く（キーの疎通確認も兼ねる）
 $("btnTtsModels").onclick = async () => {
   const key = lsGet("gemini-api-key");
-  if (!key) { status("Gemini APIキーが未設定です。台本ジェネレーターの設定で入れてください。", "err"); return; }
+  if (!key) { status("Gemini APIキーが未設定です。キー・ターミナルで登録してください。", "err"); return; }
   $("btnTtsModels").disabled = true;
   status("音声モデルを調べています...");
   try {
@@ -3244,13 +3218,13 @@ function repoSlug(input) {
 }
 function repoReady() {
   const r = lsGet("data-repo"), p = lsGet("github-pat");
-  if (!r || !p) throw new Error("［リポジトリとの接続］で、リポジトリとトークンを入れてください。");
+  if (!r || !p) throw new Error("キー・ターミナルで、リポジトリとトークンを登録してください。");
   return r;
 }
 async function ghError(res) {
   let m = "";
   try { m = (await res.json())?.message || ""; } catch (e) {}
-  if (res.status === 401) return "トークンが正しくありません。発行し直して貼り直してください。";
+  if (res.status === 401) return "トークンが正しくありません。キー・ターミナルで、発行し直して登録してください。";
   if (res.status === 403) return "権限が足りません。トークンの Repository permissions に Contents: Read and write が要ります。";
   if (res.status === 404) return "リポジトリが見つかりません。名前の綴りと、トークンがそのリポジトリを選んでいるかを確認してください。";
   if (/too large/i.test(m)) return "ファイルが大きすぎてGitHubのAPIで送れません。";
@@ -3520,15 +3494,8 @@ $("importVoice").onchange = async () => {
   }
 };
 
-$("btnRepoSave").onclick = () => {
-  const slug = repoSlug($("dataRepo").value);
-  if (!slug) { status("リポジトリは owner/repo の形式で入れてください。", "err"); return; }
-  $("dataRepo").value = slug;
-  lsSet("data-repo", slug);
-  if ($("ghPat").value.trim()) lsSet("github-pat", $("ghPat").value.trim());
-  document.documentElement.classList.toggle("no-share", !window.SHARE && !lsGet("github-pat"));
-  status(lsGet("github-pat") ? "保存しました。" : "トークンも入れてください。", lsGet("github-pat") ? "ok" : "warn");
-};
+// リポジトリとトークンは、キー・ターミナルで登録する。入れ直したら、共有のボタンの出し入れを合わせる
+kgOnChange(() => document.documentElement.classList.toggle("no-share", !window.SHARE && (!lsGet("data-repo") || !lsGet("github-pat"))));
 $("btnSyncPush").onclick = async () => {
   const btn = $("btnSyncPush");
   btn.disabled = true;
@@ -5531,31 +5498,8 @@ $("vrmFile").onchange = async e => {
     $("ttsModel").insertAdjacentHTML("afterbegin", `<option value="${escapeHtml(tm)}">${escapeHtml(tm)}</option>`);
     $("ttsModel").value = tm;
   }
-  $("gttsKey").value = lsGet("gtts-api-key");
   $("vvUrl").value = lsGet("voicevox-url");
   $("vvUrl").onchange = () => { lsSet("voicevox-url", $("vvUrl").value.trim()); refreshVoices(); };
-  $("dataRepo").value = lsGet("data-repo");
-  $("ghPat").value = lsGet("github-pat");
-  // 欄が空なら、キー・ターミナルに登録してある値を入れておく（保存は今までのボタンで。黙って置き換えない）
-  if (window.keygate && !window.WATCH_MODE) {
-    const back = location.origin + location.pathname + "?edit";
-    $("repoKgLink").href = keygate.setupUrl({ app: "drive-wipe", role: "owner-rw", back });
-    $("gttsKgLink").href = keygate.setupUrl({ service: "gtts", back });
-    const g = !lsGet("gtts-api-key") && keygate.getApiKey("gtts");
-    if (g) {
-      $("gttsKey").value = g;
-      $("gttsKgNote").textContent = "キー・ターミナルに登録してある読み上げのキーを入れました。［保存して話者を取得］で使えるようになります。";
-      $("gttsKgNote").hidden = false;
-    }
-    const repo = !lsGet("github-pat") && (lsGet("data-repo") || keygate.findRepo("drive-wipe"));
-    const pat = repo && keygate.getToken(repo, "owner-rw");
-    if (pat) {
-      $("dataRepo").value = repo;
-      $("ghPat").value = pat;
-      $("repoKgNote").textContent = `キー・ターミナルに登録してあるリポジトリ（${repo}）とトークンを入れました。［接続を保存］で設定します。`;
-      $("repoKgNote").hidden = false;
-    }
-  }
   syncEngineRows();
   $("rateVal").textContent = (+$("rate").value).toFixed(2);
   if (lsGet("player-style")) $("style").value = lsGet("player-style");
@@ -6909,6 +6853,8 @@ const $ = id => document.getElementById(id);
 let warnedStorage = false;
 function lsGet(k, d = "") {
   if (window.SHARE && k.startsWith("player-")) return window.SHARE.settings[k] ?? d;
+  const c = credGet(k, d);   // トークン・キーは、キー・ターミナルの値を先に使う（上のスクリプト）
+  if (c !== null) return c;
   try { return localStorage.getItem(LS + k) ?? d; } catch (e) { return d; }
 }
 function lsSet(k, v) {
@@ -7712,8 +7658,8 @@ function setModelOptions(names, value) {
   $("model").value = value;
 }
 async function loadModels() {
-  const key = lsGet("gemini-api-key") || $("geminiKey").value.trim();
-  if (!key) { alert("先にGemini APIキーを入力してください。"); return; }
+  const key = lsGet("gemini-api-key");
+  if (!key) { alert("先にGemini APIキーを、キー・ターミナルで登録してください。"); return; }
   $("btnModels").disabled = true;
   try {
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}&pageSize=200`);
@@ -7760,11 +7706,11 @@ function ytErrorHint(msg) {
 
 // 実際に使う commentThreads で試す（URL未入力なら1ユニットで叩ける i18nLanguages にフォールバック）
 async function testYtKey() {
-  // 空欄なら兼用（ステップ1のキー）を試す
-  const usingGemini = !$("ytKey").value.trim();
-  const key = $("ytKey").value.trim() || $("geminiKey").value.trim() || lsGet("gemini-api-key");
+  // YouTube のキーが無ければ兼用（ステップ1のキー）を試す
+  const usingGemini = !lsGet("yt-api-key");
+  const key = lsGet("yt-api-key") || lsGet("gemini-api-key");
   const el = $("ytTestResult");
-  if (!key) { el.className = "hint err"; el.textContent = "ステップ1のキーを入力するか、この欄にYouTube用のキーを入れてください。"; return; }
+  if (!key) { el.className = "hint err"; el.textContent = "ステップ1のキーか、YouTube用のキーを、キー・ターミナルで登録してください。"; return; }
   $("btnTestYt").disabled = true;
   el.className = "hint"; el.textContent = "確認中...";
   try {
@@ -7817,13 +7763,13 @@ function repoSlug(input) {
 }
 function repoReady() {
   const r = lsGet("data-repo"), p = lsGet("github-pat");
-  if (!r || !p) throw new Error("［リポジトリとの接続］で、リポジトリとトークンを入れてください。");
+  if (!r || !p) throw new Error("キー・ターミナルで、リポジトリとトークンを登録してください。");
   return r;
 }
 async function ghError(res) {
   let m = "";
   try { m = (await res.json())?.message || ""; } catch (e) {}
-  if (res.status === 401) return "トークンが正しくありません。発行し直して貼り直してください。";
+  if (res.status === 401) return "トークンが正しくありません。キー・ターミナルで、発行し直して登録してください。";
   if (res.status === 403) return "権限が足りません。トークンの Repository permissions に Contents: Read and write が要ります。";
   if (res.status === 404) return "リポジトリが見つかりません。名前の綴りと、トークンがそのリポジトリを選んでいるかを確認してください。";
   if (/too large/i.test(m)) return "ファイルが大きすぎてGitHubのAPIで送れません。";
@@ -8272,7 +8218,7 @@ ${scenes.length ? scenes.map(x => `${fmtTime(x.abs)} ${x.line}`).join("\n") : "�
 async function regenerateChat(onProgress = () => {}) {
   const data = script;   // プレイヤーが読み込んでいる台本
   if (!data || !Array.isArray(data.items)) throw new Error("先に台本を読み込んでください。");
-  if (!lsGet("gemini-api-key")) throw new Error("Gemini APIキーが未設定です。設定から入れてください。");
+  if (!lsGet("gemini-api-key")) throw new Error("Gemini APIキーが未設定です。キー・ターミナルで登録してください。");
 
   const persona = $("persona").value.trim();
   let interests = await prepareInterests(persona, m => onProgress(m));
@@ -8315,57 +8261,22 @@ async function regenerateChat(onProgress = () => {}) {
 }
 
 /* ---------- 初期化 ---------- */
-$("btnSettings").onclick = () => $("dlg").showModal();
+// Gemini・YouTube のキーは、キー・ターミナルで登録する。セットアップには、状況とターミナルへのボタンだけを出す
+function showKeys() {
+  if (window.SHARE) return;
+  const back = location.origin + location.pathname + (window.WATCH_MODE ? "" : "?edit");
+  kgShow($("geminiState"), $("geminiKgLink"), "gemini-api-key", back);
+  kgShow($("ytState"), $("ytKgLink"), "yt-api-key", back);
+}
+$("btnSettings").onclick = () => { showKeys(); $("dlg").showModal(); };
 $("btnClose").onclick = () => $("dlg").close();
 $("btnModels").onclick = loadModels;
 $("btnTestYt").onclick = testYtKey;
-$("btnUseGemini").onclick = () => {
-  const k = $("geminiKey").value.trim();
-  if (!k) { alert("先にステップ1のGemini APIキーを入力してください。"); return; }
-  $("ytKey").value = k;
-  testYtKey();
-};
 $("btnSave").onclick = () => {
-  lsSet("gemini-api-key", $("geminiKey").value.trim());
-  lsSet("yt-api-key", $("ytKey").value.trim());
   lsSet("model", $("model").value.trim() || "gemini-3.6-flash");
   $("dlg").close();
 };
-// ほかの端末からキーを送ってもらう（送る側は secret.html。部品は secret-receive.js、正本は game-relay の client/secret/）
-// 届いたキーだけを、手で入れて保存したときと同じ所に保存する。届かなかったキーは変えない。値は画面の文に出さない
-let keysRecvStop = null;
-function startKeysRecv() {
-  if (keysRecvStop) keysRecvStop();
-  const say = (t, c = "") => { $("keysRecvMsg").textContent = t; $("keysRecvMsg").className = "hint " + c; };
-  const stop = keysRecvStop = secretReceive({
-    app: "drive-wipe",
-    fields: SECRET_APP.fields.filter(f => ["gemini-api-key", "yt-api-key", "gtts-api-key"].includes(f.k)),
-    onLink: url => { $("keysRecvLink").href = $("keysRecvLink").textContent = url; $("keysRecvBox").hidden = false; },
-    onState: (t, c) => { if (c) { $("keysRecvBox").hidden = true; if (keysRecvStop === stop) keysRecvStop = null; } say(t, c); },
-    onGot: v => {
-      const got = [];
-      if (v["gemini-api-key"]) { lsSet("gemini-api-key", v["gemini-api-key"]); $("geminiKey").value = v["gemini-api-key"]; got.push("Gemini"); }
-      if (v["yt-api-key"]) { lsSet("yt-api-key", v["yt-api-key"]); $("ytKey").value = v["yt-api-key"]; got.push("YouTube"); }
-      if (v["gtts-api-key"]) { lsSet("gtts-api-key", v["gtts-api-key"]); $("gttsKey").value = v["gtts-api-key"]; got.push("読み上げ"); refreshVoices(); }
-      for (const k of ["gemini-api-key", "yt-api-key", "gtts-api-key"]) if (v[k] && lsGet(k) !== v[k]) throw new Error("このブラウザに覚えられませんでした");
-      // 欄を、保存してある値に合わせる（このあと［保存］を押しても、欄の古い値で上書きしないように）
-      $("geminiKey").value = lsGet("gemini-api-key"); $("ytKey").value = lsGet("yt-api-key");
-      return `受け取って保存しました：${got.join("・")} のキー`;
-    },
-  });
-}
-$("btnKeysRecv").onclick = startKeysRecv;
-// 待っている途中でセットアップを閉じたら、待つのをやめて、使えなくなったアドレスを消す
-$("dlg").addEventListener("close", () => { if (keysRecvStop) { keysRecvStop(); keysRecvStop = null; $("keysRecvBox").hidden = true; $("keysRecvMsg").textContent = ""; } });
-// #receive-keys：セットアップを開いて、ほかの端末からキーを送ってもらうのを待つ（AI が開く画面で使う。開いたままの画面で、もう一度開いたときも）
-const keysRecvByHash = () => {
-  if (window.SHARE || location.hash !== "#receive-keys") return;
-  history.replaceState(null, "", location.pathname + location.search);
-  if (!$("dlg").open) $("dlg").showModal();
-  startKeysRecv();
-};
-setTimeout(keysRecvByHash, 0);   // 起動時の画面（台本の一覧）が開いてから、その上に出す
-addEventListener("hashchange", keysRecvByHash);
+kgOnChange(showKeys);
 $("btnFeedFetch").onclick = async () => {
   const btn = $("btnFeedFetch");
   btn.disabled = true;
@@ -8439,20 +8350,7 @@ $("btnCopy").onclick = async () => {
 };
 
 (function init() {
-  $("geminiKey").value = lsGet("gemini-api-key");
-  $("ytKey").value = lsGet("yt-api-key");
-  // 欄が空なら、キー・ターミナルに登録してあるキーを入れておく（保存は［保存］で。黙って置き換えない）
-  if (window.keygate && !window.SHARE) {
-    const back = location.origin + location.pathname + (window.WATCH_MODE ? "" : "?edit");
-    $("geminiKgLink").href = keygate.setupUrl({ service: "gemini", back });
-    $("ytKgLink").href = keygate.setupUrl({ service: "youtube", back });
-    const got = [];
-    const g = !lsGet("gemini-api-key") && keygate.getApiKey("gemini"), y = !lsGet("yt-api-key") && keygate.getApiKey("youtube");
-    if (g) { $("geminiKey").value = g; got.push("Gemini"); }
-    if (y) { $("ytKey").value = y; got.push("YouTube"); }
-    $("keysKgNote").textContent = got.length ? `キー・ターミナルに登録してある ${got.join("・")} のキーを入れました。［保存］で使えるようになります。` : "";
-    $("keysKgNote").hidden = !got.length;
-  }
+  showKeys();
   setModelOptions([], lsGet("model", "gemini-3.6-flash"));
   // キャラクター設定はHTMLの既定文をそのまま初期値にする（保存済みがあればそちら）
   $("persona").value = lsGet("persona", $("persona").value);
@@ -9594,24 +9492,16 @@ $("btnCopy").onclick = async () => {
     if (window.SHARE && !started) rateWant = playRate;
     try { player.setPlaybackRate(playRate); } catch (e) {}
   }
+  // データの接続：状況と、キー・ターミナルへのボタンだけを出す（値は出さない）
+  function showWRepo() {
+    const s = kgShow($("wKgState"), $("wKgLink"), "repo", location.origin + location.pathname);
+    $("wSetSave").disabled = !s.on;
+    return s;
+  }
   function openSet(msg) {
-    $("wRepo").value = lsGet("data-repo");
-    $("wPat").value = "";
-    $("wSetMsg").textContent = msg || (lsGet("github-pat") ? "トークンは保存されています。" : "トークンがまだ入っていません。");
+    showWRepo();
+    $("wSetMsg").textContent = msg || "";
     $("wSetMsg").className = "hint";
-    // まだトークンを保存していなければ、キー・ターミナルに登録してあるリポジトリとトークンを入れておく（保存は［保存して読み込む］で）
-    $("wKgNote").hidden = true;
-    if (window.keygate && !window.SHARE) {
-      $("wKgLink").href = keygate.setupUrl({ app: "drive-wipe", role: "owner-rw", back: location.origin + location.pathname });
-      const repo = !lsGet("github-pat") && (lsGet("data-repo") || keygate.findRepo("drive-wipe"));
-      const pat = repo && keygate.getToken(repo, "owner-rw");
-      if (pat) {
-        $("wRepo").value = repo;
-        $("wPat").value = pat;
-        $("wKgNote").textContent = `キー・ターミナルに登録してあるリポジトリ（${repo}）とトークンを入れました。［保存して読み込む］で設定します。`;
-        $("wKgNote").hidden = false;
-      }
-    }
     setPage(msg ? "repo" : "main");
     if (!$("wSet").open) window.SHARE ? $("wSet").show() : $("wSet").showModal();
   }
@@ -9654,41 +9544,25 @@ $("btnCopy").onclick = async () => {
     };
   }
   $("wSetBtn").onclick = () => openSet();
+  // リポジトリとトークンは、キー・ターミナルの値（無ければ前の保存）で読み込む
   $("wSetSave").onclick = async () => {
-    const slug = repoSlug($("wRepo").value);
     const msg = $("wSetMsg");
-    if (!slug) { msg.textContent = "リポジトリは owner/repo の形で入れてください。"; msg.className = "hint err"; return; }
-    if (!$("wPat").value.trim() && !lsGet("github-pat")) { msg.textContent = "トークンを入れてください。"; msg.className = "hint err"; return; }
-    $("dataRepo").value = slug;
-    $("ghPat").value = $("wPat").value.trim();
-    $("btnRepoSave").click();
+    if (noRepo()) { msg.textContent = "まだリポジトリとトークンがありません。［キー・ターミナルで設定する］で登録します。"; msg.className = "hint err"; return; }
     msg.textContent = "読み込んでいます…"; msg.className = "hint";
     try { await $("btnSyncPull").onclick(); } catch (e) {}
     $("wSet").close();
     openPicker();   // ここで台本の一覧が出れば、接続は通っている
   };
-  // ほかの端末から接続を送ってもらう（送る側は secret.html。部品は secret-receive.js、正本は game-relay の client/secret/）
-  // この画面が使い捨ての鍵を作って中継役で待ち、送る側はその鍵で暗号にしてから送る。トークンは画面の文に出さない
-  let recvStop = null;
-  $("wRecv").onclick = () => startRecv();
-  function startRecv() {
-    if (recvStop) recvStop();
-    const say = (t, c = "") => { $("wRecvMsg").textContent = t; $("wRecvMsg").className = "hint " + c; };
-    const stop = recvStop = secretReceive({
-      app: "drive-wipe",
-      fields: SECRET_APP.fields.filter(f => ["data-repo", "github-pat"].includes(f.k)),
-      onLink: url => { $("wRecvLink").href = $("wRecvLink").textContent = url; $("wRecvBox").hidden = false; },
-      onState: (t, c) => { if (c) { $("wRecvBox").hidden = true; if (recvStop === stop) recvStop = null; } say(t, c); },
-      onGot: async v => {
-        $("wRepo").value = v["data-repo"];
-        $("wPat").value = v["github-pat"];
-        try { await $("wSetSave").onclick(); } finally { $("wPat").value = ""; }
-        return `接続を受け取りました：${v["data-repo"]}`;
-      },
-    });
-  }
-  // 待っている途中で設定を閉じたら、待つのをやめて、使えなくなったアドレスを消す
-  $("wSet").addEventListener("close", () => { if (recvStop) { recvStop(); recvStop = null; $("wRecvBox").hidden = true; $("wRecvMsg").textContent = ""; } });
+  // キー・ターミナルで入れ直したら、状況を描き直す。リポジトリが変わったら、台本の一覧を読み直す
+  let kgRepoNow = "";
+  setTimeout(() => { kgRepoNow = noRepo() ? "" : lsGet("data-repo"); }, 0);
+  kgOnChange(() => {
+    if ($("wSet").open) { showWRepo(); refreshSet(); }
+    const now = noRepo() ? "" : lsGet("data-repo");
+    if (now === kgRepoNow) return;
+    kgRepoNow = now;
+    if ($("pickDlg").open) openPicker();
+  });
   // 台本選びで接続の失敗が出たら、直す入口を出す
   // 接続がまだ無いときは、準備の案内を一覧の場所に出す
   const NO_SCRIPT = "つながりました。まだ台本がありません。AIエージェントに台本を頼むと、ここに並びます。";
@@ -9704,7 +9578,7 @@ $("btnCopy").onclick = async () => {
     if (t.startsWith("まだ台本が保存されていません")) { $("pickHint").textContent = NO_SCRIPT; return; }
     $("pickFix").style.display = /トークン|リポジトリ|権限|見つかりません|設定/.test($("pickHint").textContent) && !$("pickList").children.length ? "" : "none";
   }).observe($("pickHint"), { childList: true, characterData: true, subtree: true });
-  $("pickFix").onclick = () => openSet("トークンを貼り直して「保存して読み込む」を押してください。");
+  $("pickFix").onclick = () => openSet("キー・ターミナルでトークンを登録し直してから、［リポジトリから読み込む］を押してください。");
   function showGuide() {
     const g = el('<div class="guide"></div>');
     g.append(...$("makeNew").cloneNode(true).childNodes);
@@ -9764,7 +9638,7 @@ $("btnCopy").onclick = async () => {
   $("wMake").onclick = openMake;
   $("pickMake").onclick = () => openMake();
   $("makeUrl").oninput = makeText;
-  $("makeConnect").onclick = () => { $("makeDlg").close(); openSet("リポジトリとトークンを入れて「保存して読み込む」を押してください。"); };
+  $("makeConnect").onclick = () => { $("makeDlg").close(); openSet("キー・ターミナルでリポジトリとトークンを登録してから、［リポジトリから読み込む］を押してください。"); };
   $("makeClose").onclick = () => $("makeDlg").close();
   $("makeCopy").onclick = async () => {
     let ok = false;
@@ -9860,12 +9734,11 @@ $("btnCopy").onclick = async () => {
   // 台本の一覧から始める。共有URLで開いたときは、動画の画面から始める
   $("wPlay").innerHTML = ICON_PLAY;
   if (!window.SHARE) openPicker();
-  // アドレスの終わりが #receive なら、データの接続を開いて、ほかの端末から送ってもらうのを待つ（AI が開く画面で使う）
+  // #receive は、上のスクリプトがキー・ターミナルの受け取りへ回す。キー・ターミナルを読み込めないときだけ、データの接続を開いて知らせる
   const recvByHash = () => {
-    if (window.SHARE || location.hash !== "#receive") return;
+    if (window.SHARE || window.keygate || location.hash !== "#receive") return;
     history.replaceState(null, "", location.pathname + location.search);
-    openSet("ほかの端末から送ってもらうのを待っています。");
-    startRecv();
+    openSet("キー・ターミナルを読み込めなかったので、ほかの端末から受け取れません。");
   };
   recvByHash();
   addEventListener("hashchange", recvByHash);   // 開いたままの画面で、もう一度 #receive を開いたとき
@@ -9952,13 +9825,13 @@ $("btnCopy").onclick = async () => {
   loadVoices(false);
 
   // 保存先の接続
+  // リポジトリとトークンは、キー・ターミナルで登録する。ここには状況とターミナルへのボタンだけを出す（値は出さない）
   function showRepo() {
-    const on = !!(lsGet("data-repo") && lsGet("github-pat"));
-    $("repoState").textContent = on ? `接続しています：${lsGet("data-repo")}` : "まだ接続していません。保存するには、リポジトリとトークンを入れて、［接続を保存］を押します。";
-    $("repoState").className = on ? "" : "warn";
-    if (!on) $("repoBox").open = true;
+    const s = kgShow($("repoState"), $("repoKgLink"), "repo", location.origin + location.pathname + "?edit");
+    $("repoState").className = s.on ? "" : "warn";
+    if (!s.on) $("repoBox").open = true;
   }
-  $("btnRepoSave").addEventListener("click", () => setTimeout(showRepo, 0));
+  kgOnChange(showRepo);
   showRepo();
 })();
 </script>

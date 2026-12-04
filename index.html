@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
   // ふつうに開くと、見るだけの画面になる。台本づくりや細かい設定の画面は ?edit を付けて開く
-  window.APP_VERSION = 'v0.23.12'.startsWith('v') || /^master-/.test('v0.23.12') ? 'v0.23.12' : '開発版';
+  window.APP_VERSION = 'v0.23.13'.startsWith('v') || /^master-/.test('v0.23.13') ? 'v0.23.13' : '開発版';
   // ?v=持ち主/リポジトリ/台本の名前 で開くと、その人が公開した台本を、接続なしで再生する
   (() => {
     const q = new URLSearchParams(location.search);
@@ -1258,7 +1258,7 @@
         <input type="text" id="chunkMin" value="10" inputmode="numeric">
       </div>
     </div>
-    <p class="hint">まずは10分程度で試すのを勧めます。長時間を一度に投げると無料枠（1日8時間）をすぐ使い切ります。</p>
+    <p class="hint">まずは10分程度で試すのを勧めます。長時間を一度に作らせると、無料枠（1日8時間）をすぐ使い切ります。</p>
   </fieldset>
   <fieldset>
     <legend>実況</legend>
@@ -1651,10 +1651,7 @@
       台本・音声・アバターを置いている、あなたのリポジトリです。台本と人物像は、ここからは書き換えません。
     </p>
     <p class="hint">
-      リポジトリとトークンは、キー・ターミナルに登録します（声・アバターの設定の［リポジトリとの接続］から開けます）。<br>
-      初回の保存時に、リポジトリへ案内ファイル（CLAUDE.md）を自動で作成します。これがあると、
-      claude.ai/code でこのリポジトリを開いたときにデータの場所と構造が伝わり、台本の書き換えを頼めます。
-      すでにCLAUDE.mdがある場合は何もしません。
+      リポジトリとトークンは、キー・ターミナルに登録します（声・アバターの設定の［リポジトリとの接続］から開けます）。
     </p>
   </fieldset>
   </section>
@@ -1985,7 +1982,7 @@ function kgState(what) {
       if (info) return { on: true, kg: true, text: `キー・ターミナルで登録済み（${kgExpText(info.expires)}）` };
     }
   } catch (e) {}
-  if (old) return { on: true, text: OLD + "キー・ターミナルで取り込むと、期限も見張れます。" };
+  if (old) return { on: true, text: OLD + "キー・ターミナルで取り込むと、期限も表示されます。" };
   return { on: false, text: "未登録です。［キー・ターミナルで設定する］で登録します。" };
 }
 // 状況の文と、キー・ターミナルへのボタン（新しいタブ）を描く。back は戻ってくるアドレス
@@ -3363,9 +3360,9 @@ async function repoPushCore() {
     await changeJson(`${dir}/index.json`, `更新: 音声一覧 ${key}`,
       old => ({ ...meta, items: [...items, ...(old?.items || []).filter(x => !mine.has(x.h))] }));
   }
-  const made = await ensureGuide();
+  await ensureGuide();   // 案内ファイル（CLAUDE.md）は作るが、知らせには出さない（#117）
   status(items.length
-    ? `保存しました。音声 ${put}件（既存の再利用 ${skip}件）と台本を置きました。` + (made ? " 案内ファイル（CLAUDE.md）も作成しました。" : "")
+    ? `保存しました。音声 ${put}件（既存の再利用 ${skip}件）と台本を置きました。`
     : "台本を保存しました（用意済みの音声はまだありません）。", "ok");
 }
 
@@ -5120,7 +5117,7 @@ async function openShare(x, topic) {
     const [list, flows] = await Promise.all([readText(SHARE_LIST), ghList(".github/workflows")]);
     if (seq !== shareSeq) return;
     if (!flows.some(f => f.name === "share.yml")) {
-      $("shareMsg").textContent = "リポジトリには、共有の仕組みがまだ入っていません。AI エージェントに「道具を更新して」と頼んでから、［URLで共有］をもう一度押してください。";
+      $("shareMsg").textContent = "リポジトリには、共有の仕組みがまだ入っていません。AI エージェントに「道具を更新して」と頼んでください。リポジトリの共有の仕組みが、新しいものに入れ替わります。終わったら、［URLで共有］をもう一度押してください。";
       return;
     }
     showShare(sharedKeys(list.text).includes(x.key));

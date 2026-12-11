@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
   // ふつうに開くと、見るだけの画面になる。台本づくりや細かい設定の画面は ?edit を付けて開く
-  window.APP_VERSION = 'v0.23.13'.startsWith('v') || /^master-/.test('v0.23.13') ? 'v0.23.13' : '開発版';
+  window.APP_VERSION = 'v0.23.14'.startsWith('v') || /^master-/.test('v0.23.14') ? 'v0.23.14' : '開発版';
   // ?v=持ち主/リポジトリ/台本の名前 で開くと、その人が公開した台本を、接続なしで再生する
   (() => {
     const q = new URLSearchParams(location.search);
@@ -336,6 +336,7 @@
   html.watch #pickDlg:focus, html.watch #pickDlg:focus-visible { outline: none; }
   #pickName { display: none; flex: 1; margin: 0; font-size: 18px; }
   html.watch #pickDlg:not(.has) #pickName { display: block; }
+  #pickVer { display: block; font-size: 12px; font-weight: 400; color: var(--sub); }
   html.watch #pickClose { padding: 8px 10px; font-size: 14px; white-space: nowrap; }
   html.watch #pickTabs button { white-space: nowrap; }
   #pickSet { flex: 0 0 44px; width: 44px; height: 44px; min-height: 0; padding: 10px; background: none; border: 0; color: inherit; }
@@ -345,6 +346,10 @@
   html:not(.watch) #pickSet, html:not(.watch) #pickFoot > a { display: none; }
   #pickList .guide { padding: 8px 16px; max-width: 640px; line-height: 1.8; }
   #pickList .guide a { color: var(--accent); }
+  #pickList .guide p { margin: 10px 0; }
+  /* 絵の高さは、小さい画面でも［接続する］が見えるように、余った高さに合わせる。絵の地の色で帯を作り、その中に絵を収める */
+  #pickList .guide .hero { display: block; width: 100%; height: clamp(60px, 100dvh - 560px, 280px); object-fit: contain; background: #242552; border-radius: 12px; }
+  @media (max-height: 620px) { #pickList .guide .hero { display: none; } }
   /* ---- 統合UI ---- */
   #quick[hidden] { display: none !important; }
   #quick { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 10px; flex-wrap: wrap; }
@@ -535,6 +540,7 @@
   html.watch.no-avatar #wTab { display: none; }
   html.watch #caption b, html.watch #caption i { font: inherit; }
   html.watch #caption i { color: transparent; text-shadow: none; }
+  html.watch #caption .go i { color: rgba(255,255,255,.5); }
   /* 概要 */
   #wDesc { border: 0; padding: 0; color: #fff; background: #0f0f0f; border-radius: 16px 16px 0 0; width: 100%; max-width: 560px; height: 75dvh; max-height: 92dvh; margin: auto auto 0; overflow: hidden; }
   #wDesc[open] { display: flex; flex-direction: column; animation: shUp .22s ease-out; }
@@ -688,7 +694,7 @@
   /* 字幕：下の中央。1行ずつ背景を敷いて、どんな映像の上でも読めるようにする */
   html.watch #caption {
     left: var(--c-left, 6%); right: var(--c-right, 6%) !important; bottom: 13%; text-align: center; font-weight: 600;
-    font-size: clamp(14px, 2.3vw, 24px); line-height: 1.75; text-shadow: none; min-height: 0;
+    font-size: clamp(14px, 2.3vw, 24px); line-height: 1.75; text-shadow: none; min-height: 0; overflow-wrap: anywhere;
   }
   html.watch #caption:not(:empty) { z-index: 3; }
   /* ワイプ：iPhoneのピクチャインピクチャのように、つまんで大きさ、なぞって位置を変える */
@@ -719,7 +725,7 @@
     display: flex; align-items: center; justify-content: center; text-align: center;
     font-size: var(--c-fs, 20px); line-height: 1.5;
   }
-  html.watch.booth #caption b, html.watch.booth #caption i { background: none; padding: 0; margin: 0; border-radius: 0; }
+  html.watch.booth #caption span { background: none; padding: 0; border-radius: 0; }
   /* 帯の中は操作が常に見えていてよい。映像に重ならないので、消す必要がない */
   html.watch.booth #wBar { opacity: 1; pointer-events: auto; background: none; padding-top: 6px; }
   html.watch.booth:not(.ui-on) #stage { cursor: auto; }
@@ -730,16 +736,9 @@
   html.watch.booth #wTime { order: -3; margin: 0 6px 0 2px; }
   html.watch.booth #wNow { order: -2; }
   html.watch.booth #wList { margin-left: auto; }
-  /* 背景は、出した文字（b）にだけ敷く。まだ出していない文字（i）は透明のまま場所だけ取る（空の帯が見えないように）。
-     i にも同じ余白を付け、つなぎ目の余白は i の左の負の余白で打ち消して、文字が出ても並びが動かないようにする */
-  html.watch #caption b, html.watch #caption i {
-    padding: .12em .5em; border-radius: 4px;
-    -webkit-box-decoration-break: clone; box-decoration-break: clone;
-  }
-  html.watch #caption b { background: rgba(0,0,0,.66); }
-  html.watch #caption i { margin-left: -1em; }
-  html.watch #caption b:empty, html.watch #caption i:empty { display: none; }
-  html.watch #caption b:empty + i { margin-left: 0; }
+  /* 背景は、声が始まって文字が見えてから敷く（空の帯が見えないように） */
+  html.watch #caption span { padding: .12em .5em; border-radius: 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  html.watch #caption .go { background: rgba(0,0,0,.66); }
   /* 札：左上に話題、右上に場所 */
   .wCard {
     position: absolute; top: 14px; z-index: 3; pointer-events: none; color: #fff;
@@ -1661,7 +1660,7 @@
 <dialog id="pickDlg">
   <div id="pickTop">
     <div class="hd"><button id="pickBack" aria-label="プレイリストの一覧へ戻る" hidden>←</button>
-      <h1 id="pickName">ドライブ実況ワイプ</h1>
+      <h1 id="pickName">ドライブ実況ワイプ<span id="pickVer"></span></h1>
       <div id="pickTabs"><button type="button" data-view="scripts">台本</button><button type="button" data-view="lists">プレイリスト</button></div>
       <button id="pickClose">閉じる</button>
       <button type="button" id="pickSet" title="設定" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
@@ -1813,7 +1812,7 @@
   <div class="page" data-name="caption">
     <button type="button" class="sh bk" data-page="main"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="l">字幕</span></button>
     <label class="sh"><span class="l">字幕を出す</span><input type="checkbox" class="sw" data-show="caption"></label>
-    <label class="sh"><span class="l">字幕を少しずつ出す</span><input type="checkbox" class="sw" data-show="capstep"></label>
+    <label class="sh"><span class="l">話したところまで字幕を明るくする</span><input type="checkbox" class="sw" data-show="capstep"></label>
   </div>
   <div class="page" data-name="avatar">
     <button type="button" class="sh bk" data-page="main"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="l">キャラクター</span></button>
@@ -2377,7 +2376,7 @@ function silentSay(text) {
   });
 }
 
-// 字幕を、声に合わせて少しずつ出す。行の折り返しが動かないよう、まだの文字は透明で置いておく
+// 字幕を、声に合わせて少しずつ明るくする。声が始まったら、まだ話していない文字も薄く出して、全文を読めるようにする
 function setCaption(text) {
   const el = $("caption");
   if (!window.WATCH_MODE) { el.textContent = text; return; }
@@ -2389,6 +2388,7 @@ function setCaption(text) {
 function revealCaption(sec) {
   const box = $("caption").firstElementChild, on = box?.querySelector("b"), off = box?.querySelector("i");
   if (!on || !off) return;
+  box.classList.add("go");
   const chars = [...(on.textContent + off.textContent)];
   const mine = box.__run = (box.__run || 0) + 1;
   const show = n => { on.textContent = chars.slice(0, n).join(""); off.textContent = chars.slice(n).join(""); };
@@ -8800,7 +8800,7 @@ $("btnCopy").onclick = async () => {
       $("wPlayed").style.width = (f * 100) + "%";
       $("wHead").style.left = (f * 100) + "%";
     }
-    $("wTime").textContent = root.classList.contains("brk") ? "広告" : `${fmtTime(t)} / ${fmtTime(total)}`;
+    $("wTime").textContent = root.classList.contains("brk") ? "広告" : `${fmtTime(total ? Math.min(t, total) : t)} / ${fmtTime(total)}`;   // 動画が台本の終わりより少し長いことがある
     $("wPlay").innerHTML = playing() ? ICON_PAUSE : ICON_PLAY;
     // 話題の札：コーナーの間だけ出す
     const ti = topics.findIndex(x => t >= x.start - 1 && t <= x.end);
@@ -9004,6 +9004,7 @@ $("btnCopy").onclick = async () => {
       el.textContent = "";
       el.appendChild(s);
     }
+    fitCaption();
   }).observe($("caption"), { childList: true });
 
   // 隠している案内（エラーや注意）は、上に小さく出す
@@ -9221,6 +9222,14 @@ $("btnCopy").onclick = async () => {
     while (fs > 12 && Math.ceil(70 / Math.max(1, Math.floor(cw / fs))) * fs * 1.5 > ch) fs -= 0.5;
     s.setProperty("--c-l", b.l + "px"); s.setProperty("--c-w", cw + "px");
     s.setProperty("--c-t", b.t + "px"); s.setProperty("--c-h", ch + "px"); s.setProperty("--c-fs", fs + "px");
+    fitCaption();
+  }
+  // それでも収まらない長いセリフは、収まるまで文字を小さくする
+  function fitCaption() {
+    const el = $("caption");
+    el.style.fontSize = "";
+    if (!root.classList.contains("booth") || !el.textContent) return;
+    for (let fs = parseFloat(getComputedStyle(el).fontSize); fs > 10 && el.scrollHeight > el.clientHeight + 1;) el.style.fontSize = (fs -= 0.5) + "px";
   }
 
   // 指の動き：1本でなぞると移動、2本でつまむと大きさ、2回たたくと小・中・大
@@ -9503,6 +9512,7 @@ $("btnCopy").onclick = async () => {
     if (!$("wSet").open) window.SHARE ? $("wSet").show() : $("wSet").showModal();
   }
   $("wVer").textContent = window.APP_VERSION;
+  $("pickVer").textContent = "バージョン " + window.APP_VERSION;
   const prevLog = lsGet("play-log", "");
   setInterval(() => { if (playLog.length) lsSet("play-log", new Date().toISOString() + "\n" + playLog.slice(-60).join("\n")); }, 5000);
   $("wLog").onclick = async () => {
@@ -9578,7 +9588,8 @@ $("btnCopy").onclick = async () => {
   $("pickFix").onclick = () => openSet("キー・ターミナルでトークンを登録し直してから、［リポジトリから読み込む］を押してください。");
   function showGuide() {
     const g = el('<div class="guide"></div>');
-    g.append(...$("makeNew").cloneNode(true).childNodes);
+    g.append(el('<img class="hero" src="icons/ogp.png" alt="">'), mk("p", "", "ドライブ実況ワイプは、YouTube のドライブ動画を、キャラクターの話を聞きながら見るアプリです。キャラクターは、道の景色や、読んだ記事のことを話します。動画を見るには、動画ごとの台本が要ります。"),
+      ...$("makeNew").cloneNode(true).childNodes);
     const b = g.querySelector("button");
     b.removeAttribute("id");
     b.onclick = () => $("makeConnect").onclick();

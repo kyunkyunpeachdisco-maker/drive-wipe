@@ -128,6 +128,12 @@ async function query(text) {
   if (!q.ok) throw new Error(`audio_query ${q.status}`);
   return q.json();
 }
+// 読みの記録に書くカナ。VOICEVOX は kana をそのまま使う。AivisSpeech の kana は渡した文のままなので、
+// 音（モーラ）のカナから組み立てる（アクセントの位置に ' 、句の切れ目に / 、間に 、）
+function kanaOf(q) {
+  if (q.kana && /[ァ-ヴ]/.test(q.kana) && !/[一-龯ぁ-ゖA-Za-z0-9]/.test(q.kana)) return q.kana;
+  return (q.accent_phrases || []).map(p => p.moras.map((m, i) => m.text + (i + 1 === p.accent ? "'" : "")).join("") + (p.pause_mora ? "、" : "/")).join("").replace(/[/、]$/, "") || q.kana || "";
+}
 async function synth(text, tone) {
   const q = await query(text), t = TONES[tone];
   q.speedScale = t ? t.speed : 1;
@@ -178,7 +184,7 @@ try {
     }
     items.push({ h, ext: "wav", enc: "file", rate: 0, text, ...(yomi !== text ? { yomi } : {}) });
     // エンジンが読むつもりのカナ。' のすぐ前の音が高い。/ と 、 は区切り
-    readings.push(`${text}\n    ${(await query(say)).kana || ""}`);
+    readings.push(`${text}\n    ${kanaOf(await query(say))}`);
   }
 } catch (e) {
   if (Object.keys(partial).length) {

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# 台本の音声を VOICEVOX で作って、台本1本ごとに audio/ に保存する（Actions の make-audio から呼ばれる）。
+# 台本の音声を VOICEVOX か AivisSpeech で作って、台本1本ごとに audio/ に保存する（Actions の make-audio から呼ばれる）。
 # 対象は環境変数 KEY（と VOICE）か、なければ audio/request.txt の「台本の名前 [話者ID]」。
+# 話者IDは audio/voices.json の id（VOICEVOX は 8 のような数字、AivisSpeech は aivisspeech:888753760 の形）。
+# AivisSpeech は、その声を頼まれたときと、声の一覧を頼まれたときだけ起動する（起動に2分ほどかかるため）。
 # 台本の名前の代わりに talks と書けば、広告のあいだの小話（talks/index.json）の声を作る。
 # 台本の声を作ったときは、同じ声で小話の声も作る（もうあるものは作らない）。
 # 動くたびに、選べる声の一覧を audio/voices.json に書く。request.txt に「声の一覧」とだけ書けば、一覧だけを作る。
@@ -36,8 +38,15 @@ fi
 mapfile -t jobs <<< "$all"
 
 docker run -d --name vv -p 50021:50021 voicevox/voicevox_engine:cpu-latest >/dev/null
+aivis=0
+printf '%s\n' "$all" | grep -q -E '^声の一覧|[[:space:]]aivisspeech:' && aivis=1
+[ $aivis = 1 ] && docker run -d --name aivis -p 10101:10101 ghcr.io/aivis-project/aivisspeech-engine:cpu-latest >/dev/null
 for i in $(seq 90); do curl -sf http://127.0.0.1:50021/version >/dev/null && break; sleep 5; done
 curl -sf http://127.0.0.1:50021/version >/dev/null || { echo "VOICEVOXが起動しませんでした"; docker logs vv | tail -20; exit 1; }
+if [ $aivis = 1 ]; then
+  for i in $(seq 180); do curl -sf http://127.0.0.1:10101/version >/dev/null && break; sleep 5; done
+  curl -sf http://127.0.0.1:10101/version >/dev/null || { echo "AivisSpeechが起動しませんでした"; docker logs aivis | tail -20; exit 1; }
+fi
 
 voices() { node tools/make-audio.mjs --voices; }
 voices && save_work "更新: 声の一覧" voices audio || echo "声の一覧を保存できませんでした（声づくりは続けます）"

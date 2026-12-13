@@ -10,7 +10,7 @@
    - 動画を Gemini に見せて「何分何秒に何が映っているか」を `videos/` に記録する（動画1本につき1度きり）
 2. **セリフを書く**（AIエージェント）：`videos/` と `articles/` を読んで `lines/<動画ID>/` にセリフを書き、
    `node tools/assemble-script.mjs <動画ID> <台本の名前>` で `scripts/` の台本にする
-3. **声を付ける**（頼まれたとき・無料）：`audio/request.txt` に台本の名前を書いて保存すると、Actions `make-audio` が VOICEVOX で音声を作る
+3. **声を付ける**（頼まれたとき・無料）：`audio/request.txt` に台本の名前を書いて保存すると、Actions `make-audio` が VOICEVOX か AivisSpeech で音声を作る
 4. **見る**：アプリの「保存済みから選ぶ」に台本が並ぶ
 
 セリフの書き直しは 2 だけをやり直せばよく、Gemini の枠は使いません。

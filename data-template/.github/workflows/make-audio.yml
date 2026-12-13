@@ -1,6 +1,6 @@
 name: make-audio
 
-# 台本の音声をVOICEVOXで作って audio/ に置く。頼まれたときだけ動く（台本を直すたびには動かない）。
+# 台本の音声をVOICEVOXかAivisSpeechで作って audio/ に置く。頼まれたときだけ動く（台本を直すたびには動かない）。
 # 頼み方は2つ：
 #   - audio/request.txt に「台本の名前 [話者ID]」を1行ずつ書いて保存（push）する
 #   - Actions タブ → make-audio → Run workflow で、台本の名前を入れる
@@ -18,7 +18,7 @@ on:
         description: '台本の名前（例: XXXXXXXXXXX_0-1800）'
         required: true
       voice_id:
-        description: 'VOICEVOXの話者ID（空なら avatar/settings.json で選ばれている声）'
+        description: '話者ID（VOICEVOXは 8 のような数字、AivisSpeechは aivisspeech:888753760 の形。空なら avatar/settings.json で選ばれている声）'
         required: false
 
 permissions:

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
   // ふつうに開くと、見るだけの画面になる。台本づくりや細かい設定の画面は ?edit を付けて開く
-  window.APP_VERSION = 'v0.23.18'.startsWith('v') || /^master-/.test('v0.23.18') ? 'v0.23.18' : '開発版';
+  window.APP_VERSION = 'master-fd06aaf'.startsWith('v') || /^master-/.test('master-fd06aaf') ? 'master-fd06aaf' : '開発版';
   // ?v=持ち主/リポジトリ/台本の名前 で開くと、その人が公開した台本を、接続なしで再生する
   (() => {
     const q = new URLSearchParams(location.search);
@@ -3362,6 +3362,11 @@ async function repoPushCore() {
 // 取り込み済みは飛ばすので、2回目以降は一覧を1回取るだけで終わる
 let pulling = null;
 let voiceNow = null;   // いま使っている声（概要に出す）
+// 声のクレジット（「VOICEVOX:春日部つむぎ」「AivisSpeech:まお」）。決まった書き方のないエンジンは空
+function voiceCredit(v) {
+  const label = { voicevox: "VOICEVOX", aivisspeech: "AivisSpeech" }[v?.engine];
+  return label && v.name ? label + ":" + String(v.name).replace(/^[^:]*:/, "").replace(/[（(].*$/, "") : "";
+}
 // audio/<key>/ 配下の声フォルダを列挙する（声ごとに index.json を持つ）
 async function listVoices(key) {
   const out = [];
@@ -8501,7 +8506,7 @@ $("btnCopy").onclick = async () => {
     const more = $("iMore"), v = s.voice || voiceNow, vm = window.__vrmMeta;
     more.replaceChildren();
     const kv = (k, val) => { if (!val) return; const r = mk("div", "kv"); r.append(mk("span", "", k), mk("span", "", val)); more.appendChild(r); };
-    kv("声", v?.name ? (v.engine === "voicevox" ? "VOICEVOX:" + String(v.name).replace(/[（(].*$/, "") : v.name) : "");
+    kv("声", v?.name ? (voiceCredit(v) || v.name) : "");
     if (vm && !root.classList.contains("no-avatar")) kv("キャラクター", [vm.title || vm.name, vm.author || (vm.authors || []).join("、")].filter(Boolean).join(" ／ "));
     // 日付だけのもの（公開された台本）は、見る人の時差でずれないように、そのままの日付で出す
     const day = new Date(/^\d{4}-\d\d-\d\d$/.test(s.generatedAt || "") ? s.generatedAt + "T00:00:00" : s.generatedAt || "");
@@ -8550,9 +8555,9 @@ $("btnCopy").onclick = async () => {
     const box = $("wAbout");
     box.replaceChildren();
     const v = script.voice, src = (script.sources || []).filter(a => /^https?:\/\//.test(a?.url || ""));
-    if (v?.engine === "voicevox" && v.name) {
+    if (voiceCredit(v)) {
       const p = document.createElement("div");
-      p.textContent = "声：VOICEVOX:" + String(v.name).replace(/[（(].*$/, "");
+      p.textContent = "声：" + voiceCredit(v);
       box.appendChild(p);
     }
     if (src.length) {

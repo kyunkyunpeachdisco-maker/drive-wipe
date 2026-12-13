@@ -34,7 +34,7 @@ const articles = existsSync("articles") ? readdirSync("articles").filter(f => f.
            used: ((t.match(/^-\s*使った台本:\s*(.*)$/m) || [])[1] || "").split(/[、,\s]+/) };
 }) : [];
 
-// 声：アプリで選んでいる声（VOICEVOX）があればそれ、なければフォルダ名の降順で最初のもの。
+// 声：アプリで選んでいる声（VOICEVOX か AivisSpeech）があればそれ、なければフォルダ名の降順で最初のもの。
 // 自分の声（own-）は、avatar/settings.json の "share-own-voice": true のときだけ公開する
 function pickVoice(key) {
   const dir = `audio/${key}`;
@@ -42,7 +42,9 @@ function pickVoice(key) {
   const all = readdirSync(dir, { withFileTypes: true }).filter(d => d.isDirectory() && existsSync(`${dir}/${d.name}/index.json`)).map(d => d.name).sort().reverse();
   const own = all.filter(t => t.startsWith("own-")), takes = all.filter(t => !t.startsWith("own-"));
   if (settings["share-own-voice"] === true && own.length) return own[0];
-  const want = `voicevox-${settings["player-voice-voicevox"] || ""}`;
+  // 選んでいる声の値は 8（VOICEVOX）か aivisspeech:888753760。フォルダ名は voicevox-8・aivisspeech-888753760
+  const v = String(settings["player-voice-voicevox"] || "");
+  const want = v.includes(":") ? v.replace(":", "-") : `voicevox-${v}`;
   return takes.find(t => t === want || t.startsWith(want + "_")) || takes[0] || null;
 }
 

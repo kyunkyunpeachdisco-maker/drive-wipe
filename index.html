@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
   // ふつうに開くと、見るだけの画面になる。台本づくりや細かい設定の画面は ?edit を付けて開く
-  window.APP_VERSION = 'master-226a832'.startsWith('v') || /^master-/.test('master-226a832') ? 'master-226a832' : '開発版';
+  window.APP_VERSION = 'v0.23.22'.startsWith('v') || /^master-/.test('v0.23.22') ? 'v0.23.22' : '開発版';
   // ?v=持ち主/リポジトリ/台本の名前 で開くと、その人が公開した台本を、接続なしで再生する
   (() => {
     const q = new URLSearchParams(location.search);
@@ -1744,7 +1744,7 @@
     <ol style="padding-left:1.4em;margin:0">
       <li>初めて使うときは、先に<a class="makeKgLink" target="_blank" rel="noopener">キー・ターミナルで GitHub と連携します</a>。連携すると、保存先のリポジトリ（<code class="makeRepo"></code>）が作られます。</li>
       <li style="margin-top:12px"><a href="https://claude.ai/code" target="_blank" rel="noopener">Claude Code</a> を開いて、リポジトリ（<code class="makeRepo"></code>）を選びます。</li>
-      <li style="margin-top:12px">［開始プロンプトをコピー］を押して、Claude Code に送ります。動画の URL は、コピーした文の「動画の URL：」のあとに貼ります。材料集めと台本作り、声付けは、リポジトリの手順に沿って進みます。
+      <li style="margin-top:12px">［開始プロンプトをコピー］を押して、Claude Code に送ります。あとは、Claude Code の案内に沿って進めます。
         <div class="row" style="margin-top:8px"><button type="button" class="makeCopy fixed primary">開始プロンプトをコピー</button></div></li>
       <li style="margin-top:12px">台本ができたら、このアプリの「保存済みから選ぶ」に並びます。台本を押すと、再生が始まります。</li>
     </ol>
@@ -1959,22 +1959,23 @@ function kgExpText(e) {
 }
 // 状況の文。what は "repo" か、キーの欄の名前（"gemini-api-key" など）。値は入れない
 function kgState(what) {
+  // どういう状態で、何ができるかを1回読んで分かる文にする（#144）
   const repo = what === "repo", old = repo ? !!(lsOld("data-repo") && lsOld("github-pat")) : !!lsOld(what);
-  const OLD = (repo && old ? `${lsOld("data-repo")}：` : "") + "この端末のアプリに前に保存した値で動いています。";
-  if (!window.keygate) return { on: old, text: "キー・ターミナルを読み込めませんでした。" + (old ? OLD : "") };
+  const name = repo && old ? `${lsOld("data-repo")}：` : "";
+  const NOW = repo ? "今は、前にこの端末へ保存した設定で、保存と読み込みができています。" : "今は、前にこの端末へ保存したキーを使っています。";
+  if (!window.keygate) return { on: old, text: "キー・ターミナルにつながりませんでした。" + (old ? NOW : repo ? "リポジトリへの保存と読み込みはできません。" : "キーは使えません。") };
   try {
     if (repo) {
       const t = kgPair(), info = t && keygate.getTokenInfo(t.repo, "owner-rw");
-      if (t && info?.via === "link") return { on: true, kg: true, text: `キー・ターミナルの GitHub 連携で使えます：${t.repo}` };
-      if (t) return { on: true, kg: true, text: `キー・ターミナルで登録済み：${t.repo}（${kgExpText(info?.expires)}）` };
+      if (t && info?.via === "link") return { on: true, kg: true, text: `${t.repo}：キー・ターミナルと連携しています。保存と読み込みができます。` };
+      if (t) return { on: true, kg: true, text: `${t.repo}：キー・ターミナルに登録した鍵で、保存と読み込みができます。${kgExpText(info?.expires)}。` };
     } else {
       const info = keygate.getKeyInfo(KG_SERVICE[what]);
-      if (info) return { on: true, kg: true, text: `キー・ターミナルで登録済み（${kgExpText(info.expires)}）` };
+      if (info) return { on: true, kg: true, text: `キー・ターミナルに登録したキーを使っています。${kgExpText(info.expires)}。` };
     }
   } catch (e) {}
-  // 前に保存した値で動いているとき：連携（リポジトリ）・登録（キー）すると、そちらで動く（#138）
-  if (old) return { on: true, text: OLD + (repo ? "キー・ターミナルで GitHub と連携すると、その連携で動くようになります。" : "キー・ターミナルにキーを登録すると、登録したキーで動くようになります。") };
-  return { on: false, text: what === "repo" ? "まだ GitHub と連携していません。" : "未登録です。［キー・ターミナルで設定する］で登録します。" };
+  if (old) return { on: true, text: name + (repo ? "まだキー・ターミナルと連携していません。" : "まだキー・ターミナルにキーを登録していません。") + NOW };
+  return { on: false, text: repo ? "まだキー・ターミナルと連携していません。リポジトリへの保存と読み込みはできません。" : "まだキー・ターミナルにキーを登録していません。［キー・ターミナルで設定する］を押します。" };
 }
 // 状況の文と、キー・ターミナルへのボタン（新しいタブ）を描く。back は戻ってくるアドレス
 function kgShow(stateEl, linkEl, what, back) {
@@ -9645,7 +9646,7 @@ $("btnCopy").onclick = async () => {
   }
   $("wMake").onclick = () => openMake();
   // 開始プロンプト（決まった文）をコピーする。一覧の案内に写した手順のボタンも、ここで受ける（#137）
-  const MAKE_PROMPT = "新しい台本作って。声も付けて。\n動画の URL：";
+  const MAKE_PROMPT = "新しい台本を作りたい。リポジトリの「台本の書き方」に沿って、案内を始めて。";
   document.addEventListener("click", async e => {
     const b = e.target.closest(".makeCopy");
     if (!b) return;

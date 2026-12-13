@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
   // ふつうに開くと、見るだけの画面になる。台本づくりや細かい設定の画面は ?edit を付けて開く
-  window.APP_VERSION = 'master-fd06aaf'.startsWith('v') || /^master-/.test('master-fd06aaf') ? 'master-fd06aaf' : '開発版';
+  window.APP_VERSION = 'master-745a7e9'.startsWith('v') || /^master-/.test('master-745a7e9') ? 'master-745a7e9' : '開発版';
   // ?v=持ち主/リポジトリ/台本の名前 で開くと、その人が公開した台本を、接続なしで再生する
   (() => {
     const q = new URLSearchParams(location.search);
@@ -2751,7 +2751,8 @@ function showGtts() {
 }
 showGtts();
 kgOnChange(showGtts);
-$("voice").onchange = () => { lsSet("player-voice-" + $("engine").value, $("voice").value); clearAudioCache(); };
+// voice-picked：この端末で声を選び直した印。player- で始めないので、設定の保存には混ざらない
+$("voice").onchange = () => { lsSet("player-voice-" + $("engine").value, $("voice").value); lsSet("voice-picked", "1"); clearAudioCache(); };
 $("ttsModel").onchange = () => { lsSet("tts-model", $("ttsModel").value); clearAudioCache(); };
 
 // モデル名は入れ替わる。今そのキーで使えるものをAPIに聞く（キーの疎通確認も兼ねる）
@@ -5408,7 +5409,9 @@ async function idbGet(k) {
 // PCで詰めた画角・腕・ワイプの調整を、別の端末でやり直さずに済ませるための置き場
 const AVATAR_MODEL = "avatar/model.vrm";
 const AVATAR_SETTINGS = "avatar/settings.json";
-const AVATAR_MAX_MB = 40;   // contents API は50MB前後で弾かれるため手前で止める
+const AVATAR_MAX_MB = 40;
+// 声を作るときに Actions が読む既定の声（VOICEVOX の番号か、aivisspeech:番号）と、その名前
+const VOICE_KEY = "player-voice-voicevox", VOICE_NAME_KEY = "player-voiceName-voicevox";   // contents API は50MB前後で弾かれるため手前で止める
 
 // player- で始まる設定を全部集める。項目が増えても拾い漏らさない
 function playerSettings() {
@@ -5427,8 +5430,20 @@ async function avatarPush() {
   for (const f of await ghList("avatar")) shas[f.path] = f.sha;
 
   const settings = playerSettings();
+  // 声は、この端末で選び直したときだけ書き換える。古い声のまま保存して、ほかで決めた既定の声を戻さないため
+  if (lsGet("voice-picked") !== "1" && shas[AVATAR_SETTINGS]) {
+    let cur = {};
+    try { const raw = await ghGetRaw(AVATAR_SETTINGS); if (raw) cur = JSON.parse(new TextDecoder().decode(raw)); } catch (e) {}
+    if (cur[VOICE_KEY]) {
+      for (const k of [VOICE_KEY, VOICE_NAME_KEY]) {
+        if (cur[k] != null) settings[k] = String(cur[k]); else delete settings[k];
+        lsSet(k, settings[k] ?? "");
+      }
+    }
+  }
   await ghPut(AVATAR_SETTINGS, new TextEncoder().encode(JSON.stringify(settings, null, 2)),
               "更新: アバターの調整値", shas[AVATAR_SETTINGS]);
+  lsSet("voice-picked", "");
 
   const vrm = await idbGet("vrm");
   if (!vrm) { status("設定を保存しました。3D モデルは、まだ選ばれていないので、保存していません。", "ok"); return; }
@@ -5448,6 +5463,7 @@ async function avatarPull() {
   if (raw) {
     const settings = JSON.parse(new TextDecoder().decode(raw));
     for (const [k, v] of Object.entries(settings)) { lsSet(k, v); n++; }
+    lsSet("voice-picked", "");   // 声もリポジトリにそろったので、選び直した印は消す
   }
   status("VRMを取り込んでいます…");
   const vrm = await ghGetRaw(AVATAR_MODEL);
@@ -9756,7 +9772,7 @@ $("btnCopy").onclick = async () => {
     if (opt) lsSet(VN, opt.textContent);
     const name = opt?.textContent || lsGet(VN);
     $("voiceNow").textContent = !id ? "いまの声：まだ選んでいません。声を選ばないときは、VOICEVOX の 8 番の声が使われます。"
-      : "いまの声：" + (name || `VOICEVOX の ${id} 番の声`);
+      : "いまの声：" + (name || (id.startsWith("aivisspeech:") ? `AivisSpeech の ${id.slice(12)} 番の声` : `VOICEVOX の ${id} 番の声`));
     $("voiceRow").hidden = !listed();
     // 一覧に、選んだ声がない（まだ選んでいない）ときは、勝手に1つ目を選んだように見せない
     if (listed() && !opt && !$("voice").querySelector('option[value=""]')) {
@@ -9801,8 +9817,17 @@ $("btnCopy").onclick = async () => {
   }
   $("vvLoad").onclick = () => loadVoices(true);
   $("vvUrl").addEventListener("change", () => loadVoices(true));
+  // 開いたときに、リポジトリの既定の声を、この端末の表示にそろえる（この端末で選び直した声があれば、そちらを残す）
+  async function voiceFromRepo() {
+    if (lsGet("voice-picked") === "1") return;
+    try {
+      const raw = await ghGetRaw(AVATAR_SETTINGS);
+      const cur = raw ? JSON.parse(new TextDecoder().decode(raw)) : {};
+      if (cur[V]) { lsSet(V, String(cur[V])); lsSet(VN, cur[VN] != null ? String(cur[VN]) : ""); }
+    } catch (e) {}
+  }
   // 開いたときに、一覧を出す（VOICEVOX を選んでいる PC ではそこから、ほかではリポジトリから）
-  loadVoices(false);
+  voiceFromRepo().finally(() => loadVoices(false));
 
   // 保存先の接続
   // リポジトリとトークンは、キー・ターミナルで登録する。ここには状況とターミナルへのボタンだけを出す（値は出さない）

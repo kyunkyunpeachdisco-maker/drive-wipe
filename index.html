@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
   // ふつうに開くと、見るだけの画面になる。台本づくりや細かい設定の画面は ?edit を付けて開く
-  window.APP_VERSION = 'v0.23.21'.startsWith('v') || /^master-/.test('v0.23.21') ? 'v0.23.21' : '開発版';
+  window.APP_VERSION = 'master-226a832'.startsWith('v') || /^master-/.test('master-226a832') ? 'master-226a832' : '開発版';
   // ?v=持ち主/リポジトリ/台本の名前 で開くと、その人が公開した台本を、接続なしで再生する
   (() => {
     const q = new URLSearchParams(location.search);
@@ -1178,7 +1178,7 @@
     <h2><span class="num">3</span>声を選ぶ</h2>
     <div class="now" id="voiceNow"></div>
     <p class="hint">台本の声は、AI エージェントに「声を作って」と頼むと作られます。選んだ声は、次に声を作るときから使われます。もう作ってある声は変わりません。</p>
-    <p class="hint">声は、VOICEVOX というソフトにある声から選びます。［声の一覧を読み込む］を押すと、選べる声が出ます。</p>
+    <p class="hint">声は、VOICEVOX と AivisSpeech というソフトにある声から選びます。［声の一覧を読み込む］を押すと、選べる声が出ます。</p>
     <div class="row" style="margin-top:8px"><button id="vvLoad" class="fixed">声の一覧を読み込む</button></div>
     <p class="hint" id="vvMsg"></p>
     <div id="voiceRow">

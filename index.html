@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
   // ふつうに開くと、見るだけの画面になる。台本づくりや細かい設定の画面は ?edit を付けて開く
-  window.APP_VERSION = 'v0.23.17'.startsWith('v') || /^master-/.test('v0.23.17') ? 'v0.23.17' : '開発版';
+  window.APP_VERSION = 'v0.23.18'.startsWith('v') || /^master-/.test('v0.23.18') ? 'v0.23.18' : '開発版';
   // ?v=持ち主/リポジトリ/台本の名前 で開くと、その人が公開した台本を、接続なしで再生する
   (() => {
     const q = new URLSearchParams(location.search);
@@ -1647,9 +1647,8 @@
     <p class="hint" id="repoHint">
       台本・音声・アバターを置いている、あなたのリポジトリです。台本と人物像は、ここからは書き換えません。
     </p>
-    <p class="hint">
-      リポジトリとトークンは、キー・ターミナルに登録します（声・アバターの設定の［リポジトリとの接続］から開けます）。
-    </p>
+    <p class="hint">リポジトリとの接続は、キー・ターミナルで設定します。</p>
+    <p><a id="repoHintKg" class="kgBtn" target="_blank" rel="noopener">キー・ターミナルで設定する</a></p>
   </fieldset>
   </section>
   </div>
@@ -1735,19 +1734,13 @@
   <div class="row" style="margin-top:16px"><button id="saveClose" class="fixed">閉じる</button></div>
 </dialog>
 
-<!-- 台本の作り方（接続の前と後で中身が替わる） -->
+<!-- 台本の作り方（つながっているかどうかに関わらず、同じ手順を出す。#126） -->
 <dialog id="makeDlg">
   <h2 style="margin-top:0;font-size:17px">台本の作り方</h2>
-  <div id="makeNew">
-    <p>台本は、キャラクターが動画に合わせて話すセリフを並べたものです。台本は、Claude Code などの AI エージェントに頼んで作ります。</p>
-    <p>先に<a href="https://github.com/kyunkyunpeachdisco-maker/drive-wipe-data-template#readme" target="_blank" rel="noopener">準備の手順</a>を開いて、台本を置く場所を作ります。</p>
-    <p>準備の手順の4で、［接続する］を押して、キー・ターミナルにリポジトリとトークンを登録します。</p>
-    <div class="row"><button id="makeConnect" class="fixed primary">接続する</button></div>
-  </div>
-  <div id="makeOld">
+  <div id="makeSteps">
     <ol style="padding-left:1.4em;margin:0">
-      <li><a href="https://claude.ai/code" target="_blank" rel="noopener">Claude Code</a> を開いて、リポジトリ（<code id="makeRepo"></code>）を選びます。
-        <p class="hint">リポジトリが表示されないときは、<a id="makeKgLink" target="_blank" rel="noopener">キー・ターミナルで連携する手順</a>を開きます。</p></li>
+      <li>初めて使うときは、先に<a class="makeKgLink" target="_blank" rel="noopener">キー・ターミナルで GitHub と連携します</a>。連携すると、保存先のリポジトリ（<code class="makeRepo"></code>）が作られます。</li>
+      <li style="margin-top:12px"><a href="https://claude.ai/code" target="_blank" rel="noopener">Claude Code</a> を開いて、リポジトリ（<code class="makeRepo"></code>）を選びます。</li>
       <li style="margin-top:12px">「新しい台本作って」と、動画の URL を送ります。材料集めと台本作りは、リポジトリの手順に沿って進みます。</li>
       <li style="margin-top:12px">声を付けるときは、Claude Code に「声を付けて」と送ります。</li>
       <li style="margin-top:12px">台本ができたら、このアプリの「保存済みから選ぶ」に並びます。台本を押すと、再生が始まります。</li>
@@ -1834,7 +1827,8 @@
       <p class="hint" id="wSetMsg"></p>
       <div class="row" style="margin-top:10px"><button id="wSetSave" class="fixed primary">リポジトリから読み込む</button></div>
     </div>
-    <p class="note">キー・ターミナルで登録したら、この画面に戻って［リポジトリから読み込む］を押します。トークンの期限が切れたら、キー・ターミナルで発行し直して登録します。</p>
+    <p class="note">ほかのスマホや PC で保存した設定を使うときは、［リポジトリから読み込む］を押します。</p>
+    <p class="note">リポジトリへの保存や読み込みができなくなったときは、キー・ターミナルで、GitHub との連携を確かめます。</p>
   </div>
   <div class="page" data-name="other">
     <button type="button" class="sh bk" data-page="main"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="l">そのほか</span></button>
@@ -1978,7 +1972,7 @@ function kgState(what) {
     }
   } catch (e) {}
   if (old) return { on: true, text: OLD + "キー・ターミナルで取り込むと、期限も表示されます。" };
-  return { on: false, text: "未登録です。［キー・ターミナルで設定する］で登録します。" };
+  return { on: false, text: what === "repo" ? "まだ GitHub と連携していません。" : "未登録です。［キー・ターミナルで設定する］で登録します。" };
 }
 // 状況の文と、キー・ターミナルへのボタン（新しいタブ）を描く。back は戻ってくるアドレス
 function kgShow(stateEl, linkEl, what, back) {
@@ -3211,16 +3205,16 @@ function repoSlug(input) {
 }
 function repoReady() {
   const r = lsGet("data-repo"), p = lsGet("github-pat");
-  if (!r || !p) throw new Error("キー・ターミナルで、リポジトリとトークンを登録してください。");
+  if (!r || !p) throw new Error("キー・ターミナルで、GitHub と連携します。");
   return r;
 }
 async function ghError(res) {
   let m = "";
   try { m = (await res.json())?.message || ""; } catch (e) {}
   const link = typeof kgViaLink === "function" && kgViaLink();
-  if (res.status === 401) return link ? "GitHub 連携が使えなくなっています。キー・ターミナルで、連携を確かめてください。" : "トークンが正しくありません。キー・ターミナルで、発行し直して登録してください。";
-  if (res.status === 403) return link ? "連携でこのリポジトリに書き込めません。キー・ターミナルで、保存先の選び方を確かめてください。" : "権限が足りません。トークンの Repository permissions に Contents: Read and write が要ります。";
-  if (res.status === 404) return link ? "リポジトリが見つかりません。キー・ターミナルで、このリポジトリを保存先に選んであるか確かめてください。" : "リポジトリが見つかりません。名前の綴りと、トークンがそのリポジトリを選んでいるかを確認してください。";
+  if (res.status === 401) return link ? "GitHub 連携が使えなくなっています。キー・ターミナルで、連携を確かめてください。" : "鍵が正しくありません。キー・ターミナルで、GitHub と連携します。";
+  if (res.status === 403) return link ? "連携でこのリポジトリに書き込めません。キー・ターミナルで、保存先の選び方を確かめてください。" : "鍵に、リポジトリを読み書きする権限がありません。キー・ターミナルで、GitHub と連携します。";
+  if (res.status === 404) return link ? "リポジトリが見つかりません。キー・ターミナルで、このリポジトリを保存先に選んであるか確かめてください。" : "リポジトリが見つかりません。キー・ターミナルで、GitHub と連携します。";
   if (/too large/i.test(m)) return "ファイルが大きすぎてGitHubのAPIで送れません。";
   if (res.status === 413) return "送るデータが大きすぎます。";
   if (res.status === 409 || res.status === 422) return "リポジトリ側が新しくなっています。もう一度押すと最新に合わせて保存します。";
@@ -7748,16 +7742,16 @@ function repoSlug(input) {
 }
 function repoReady() {
   const r = lsGet("data-repo"), p = lsGet("github-pat");
-  if (!r || !p) throw new Error("キー・ターミナルで、リポジトリとトークンを登録してください。");
+  if (!r || !p) throw new Error("キー・ターミナルで、GitHub と連携します。");
   return r;
 }
 async function ghError(res) {
   let m = "";
   try { m = (await res.json())?.message || ""; } catch (e) {}
   const link = typeof kgViaLink === "function" && kgViaLink();
-  if (res.status === 401) return link ? "GitHub 連携が使えなくなっています。キー・ターミナルで、連携を確かめてください。" : "トークンが正しくありません。キー・ターミナルで、発行し直して登録してください。";
-  if (res.status === 403) return link ? "連携でこのリポジトリに書き込めません。キー・ターミナルで、保存先の選び方を確かめてください。" : "権限が足りません。トークンの Repository permissions に Contents: Read and write が要ります。";
-  if (res.status === 404) return link ? "リポジトリが見つかりません。キー・ターミナルで、このリポジトリを保存先に選んであるか確かめてください。" : "リポジトリが見つかりません。名前の綴りと、トークンがそのリポジトリを選んでいるかを確認してください。";
+  if (res.status === 401) return link ? "GitHub 連携が使えなくなっています。キー・ターミナルで、連携を確かめてください。" : "鍵が正しくありません。キー・ターミナルで、GitHub と連携します。";
+  if (res.status === 403) return link ? "連携でこのリポジトリに書き込めません。キー・ターミナルで、保存先の選び方を確かめてください。" : "鍵に、リポジトリを読み書きする権限がありません。キー・ターミナルで、GitHub と連携します。";
+  if (res.status === 404) return link ? "リポジトリが見つかりません。キー・ターミナルで、このリポジトリを保存先に選んであるか確かめてください。" : "リポジトリが見つかりません。キー・ターミナルで、GitHub と連携します。";
   if (/too large/i.test(m)) return "ファイルが大きすぎてGitHubのAPIで送れません。";
   if (res.status === 413) return "送るデータが大きすぎます。";
   if (res.status === 409 || res.status === 422) return "リポジトリ側が新しくなっています。もう一度押すと最新に合わせて保存します。";
@@ -9551,7 +9545,7 @@ $("btnCopy").onclick = async () => {
   // リポジトリとトークンは、キー・ターミナルの値（無ければ前の保存）で読み込む
   $("wSetSave").onclick = async () => {
     const msg = $("wSetMsg");
-    if (noRepo()) { msg.textContent = "まだリポジトリとトークンがありません。［キー・ターミナルで設定する］で登録します。"; msg.className = "hint err"; return; }
+    if (noRepo()) { msg.textContent = "［キー・ターミナルで設定する］を押します。"; msg.className = "hint err"; return; }
     msg.textContent = "読み込んでいます…"; msg.className = "hint";
     try { await $("btnSyncPull").onclick(); } catch (e) {}
     $("wSet").close();
@@ -9582,14 +9576,13 @@ $("btnCopy").onclick = async () => {
     if (t.startsWith("まだ台本が保存されていません")) { $("pickHint").textContent = NO_SCRIPT; return; }
     $("pickFix").style.display = /トークン|リポジトリ|権限|見つかりません|設定/.test($("pickHint").textContent) && !$("pickList").children.length ? "" : "none";
   }).observe($("pickHint"), { childList: true, characterData: true, subtree: true });
-  $("pickFix").onclick = () => openSet("キー・ターミナルでトークンを登録し直してから、［リポジトリから読み込む］を押してください。");
+  $("pickFix").onclick = () => openSet("保存先のリポジトリにつながりませんでした。");
   function showGuide() {
     const g = el('<div class="guide"></div>');
     g.append(el('<img class="hero" src="icons/ogp.png" alt="">'), mk("p", "", "ドライブ実況ワイプは、YouTube のドライブ動画を、キャラクターの話を聞きながら見るアプリです。キャラクターは、道の景色や、読んだ記事のことを話します。動画を見るには、動画ごとの台本が要ります。"),
-      ...$("makeNew").cloneNode(true).childNodes);
-    const b = g.querySelector("button");
-    b.removeAttribute("id");
-    b.onclick = () => $("makeConnect").onclick();
+      $("makeSteps").cloneNode(true));
+    g.querySelector("#makeSteps").removeAttribute("id");
+    fillMake(g);
     $("pickList").replaceChildren(g);
   }
 
@@ -9611,18 +9604,22 @@ $("btnCopy").onclick = async () => {
     $("pickList").scrollTop = y;
   });
 
-  // 台本の作り方
+  // 台本の作り方：つながっているかどうかに関わらず、同じ手順を出す（#126）
+  function fillMake(box) {
+    const name = (lsGet("data-repo") || "").split("/").pop() || "drive-wipe-data";
+    for (const c of box.querySelectorAll(".makeRepo")) c.textContent = name;
+    for (const a of box.querySelectorAll(".makeKgLink")) {
+      kgShow(document.createElement("span"), a, "repo", location.origin + location.pathname);
+      if (!a.getAttribute("href")) a.href = "https://kyunkyunpeachdisco-maker.github.io/key-terminal/";
+      a.hidden = false;
+    }
+  }
   function openMake() {
-    $("makeNew").style.display = noRepo() ? "" : "none";
-    $("makeOld").style.display = noRepo() ? "none" : "";
-    $("makeRepo").textContent = (lsGet("data-repo") || "").split("/").pop() || "drive-wipe-data";
-    kgShow(document.createElement("span"), $("makeKgLink"), "repo", location.origin + location.pathname);
-    if (!$("makeKgLink").href) { $("makeKgLink").href = "https://kyunkyunpeachdisco-maker.github.io/key-terminal/"; $("makeKgLink").hidden = false; }
+    fillMake($("makeDlg"));
     if (!$("makeDlg").open) $("makeDlg").showModal();
   }
   $("wMake").onclick = () => openMake();
   $("pickMake").onclick = () => openMake();
-  $("makeConnect").onclick = () => { $("makeDlg").close(); openSet("キー・ターミナルでリポジトリとトークンを登録してから、［リポジトリから読み込む］を押してください。"); };
   $("makeClose").onclick = () => $("makeDlg").close();
 
   // iPhoneのSafariは、ページから全画面にできない。ホーム画面から開く方法を案内する
@@ -9806,6 +9803,7 @@ $("btnCopy").onclick = async () => {
   // リポジトリとトークンは、キー・ターミナルで登録する。ここには状況とターミナルへのボタンだけを出す（値は出さない）
   function showRepo() {
     const s = kgShow($("repoState"), $("repoKgLink"), "repo", location.origin + location.pathname + "?edit");
+    kgShow(document.createElement("span"), $("repoHintKg"), "repo", location.origin + location.pathname + "?edit");
     $("repoState").className = s.on ? "" : "warn";
     if (!s.on) $("repoBox").open = true;
   }

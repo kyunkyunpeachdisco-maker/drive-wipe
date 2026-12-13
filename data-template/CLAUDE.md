@@ -36,6 +36,7 @@
 - `audio/<台本と同じ名前>/<声>/` … 音声。ファイル名は本文のハッシュ。`index.json` が一覧
 - `avatar/` … アバターの設定（`settings.json`）と、置いてあればモデル（`model.vrm`）
 - `台本の書き方.md` … 台本を書く手順と書き方（どのAIエージェントでも共通）
+- `声の作り方.md` … 自分の声を録って、台本を読む声にする手順。`audio/声のモデル.txt` に、AivisSpeech に入れる声のモデルを書く
 - `tools/assemble-script.mjs` … セリフを台本に組み立てて点検する道具
 - `tools/make-audio.mjs` `tools/audio-requests.sh` と `.github/workflows/make-audio.yml` … 音声を作る仕掛け。`audio/request.txt` の保存で動く
 - `tools/watch-video.mjs` `tools/fetch-articles.mjs` `tools/watch-requests.sh` と `.github/workflows/watch-video.yml` … 材料を用意する仕掛け。
@@ -52,8 +53,8 @@
 
 - 「準備を手伝って」と頼まれたら、`README.md` の「最初に1回やること」を一緒に進める。キーやトークンの値はユーザーが自分で貼る（AIは見ない・書かない）
 - AIのブラウザ（内蔵ブラウザなど）でアプリを開いて、データの接続（リポジトリとトークン）や、台本づくりの Gemini・YouTube・読み上げのキーが要るときは、`https://kyunkyunpeachdisco-maker.github.io/drive-wipe/#receive` を開く。キー・ターミナルの受け取りの画面に移るので、出たアドレスをユーザーに渡し、ユーザーがスマホなどのキー・ターミナルから送るのを待つ（トークンやキーは暗号にして届き、会話には出ない）。受け取ったら、画面の［アプリに戻る］でアプリへ戻る。トークンを会話で頼まない
-- 「道具を更新して」と頼まれたら、`bash tools/update-tools.sh --workflows` を実行して、`tools/` `台本の書き方.md` `.github/workflows/` を保存する
-- `tools/` `台本の書き方.md` `.github/workflows/` は更新で上書きされる。好みは `character/` と `avatar/` に書く
+- 「道具を更新して」と頼まれたら、`bash tools/update-tools.sh --workflows` を実行して、`tools/` `台本の書き方.md` `声の作り方.md` `.github/workflows/` を保存する
+- `tools/` `台本の書き方.md` `声の作り方.md` `.github/workflows/` は更新で上書きされる。好みは `character/` と `avatar/` に書く
 
 ## そのほかの決まり
 

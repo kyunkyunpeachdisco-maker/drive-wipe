@@ -40,4 +40,5 @@ jobs:
         env:
           KEY: ${{ inputs.key }}
           VOICE: ${{ inputs.voice_id }}
+          GH_TOKEN: ${{ github.token }}   # 自作の声のモデルを、このリポジトリのリリースから取るため（声の作り方.md）
         run: bash tools/audio-requests.sh

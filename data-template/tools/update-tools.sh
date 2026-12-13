@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 道具（tools/ と 台本の書き方.md）を、公開リポジトリ drive-wipe の data-template/ の最新に入れ替える。
+# 道具（tools/ と 台本の書き方.md・声の作り方.md）を、公開リポジトリ drive-wipe の data-template/ の最新に入れ替える。
 #   bash tools/update-tools.sh              道具だけ（Actions の update-tools が毎週これを行う）
 #   bash tools/update-tools.sh --workflows  .github/workflows/ も入れ替える（AIエージェントに頼むとき）
 # Actions からはワークフローのファイルを書き換えられないため、ワークフローの更新は AIエージェントの仕事。
@@ -15,6 +15,7 @@ src="$tmp/data-template"
 rm -rf tools
 cp -r "$src/tools" tools
 cp "$src/台本の書き方.md" 台本の書き方.md
+cp "$src/声の作り方.md" 声の作り方.md
 # ひな形そのものでは、案内も新しくする（使う人のリポジトリでは、書き換えられていてもよいように触らない）
 case "${GITHUB_REPOSITORY:-}" in */drive-wipe-data-template) cp "$src/README.md" "$src/CLAUDE.md" . ;; esac
 

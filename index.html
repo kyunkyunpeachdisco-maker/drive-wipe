@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
   // ふつうに開くと、見るだけの画面になる。台本づくりや細かい設定の画面は ?edit を付けて開く
-  window.APP_VERSION = 'v0.23.16'.startsWith('v') || /^master-/.test('v0.23.16') ? 'v0.23.16' : '開発版';
+  window.APP_VERSION = 'v0.23.17'.startsWith('v') || /^master-/.test('v0.23.17') ? 'v0.23.17' : '開発版';
   // ?v=持ち主/リポジトリ/台本の名前 で開くと、その人が公開した台本を、接続なしで再生する
   (() => {
     const q = new URLSearchParams(location.search);
@@ -302,8 +302,6 @@
   #pickList .grip { flex: 0 0 32px; align-self: center; background: none; border: 0; padding: 10px 0; font-size: 18px; line-height: 1; color: var(--sub); cursor: grab; touch-action: none; }
   #pickList .plRow.drag { opacity: .6; background: var(--panel); }
   .dlgToast { position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20; max-width: 90%; padding: 10px 16px; border-radius: 8px; background: #111; color: #fff; border: 1px solid rgba(255,255,255,.25); font-size: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.4); }
-  #makeKind label { display: flex; align-items: center; gap: 10px; margin: 0; padding: 6px 0; font-size: 15px; color: var(--fg); }
-  #makeKind input[type=radio] { width: 18px; height: 18px; margin: 0; flex: 0 0 auto; }
   #saveLists { max-height: 45dvh; overflow-y: auto; }
   #saveLists label { display: flex; align-items: center; gap: 12px; margin: 0; padding: 10px 0; font-size: 15px; color: var(--fg); cursor: pointer; }
   #saveLists input { width: 20px; height: 20px; flex: 0 0 auto; margin: 0; }
@@ -458,7 +456,6 @@
   dialog::backdrop { background: rgba(0,0,0,.5); }
   #makeDlg a, #wSet a { color: var(--accent); }
   /* 送る文。入力欄に見えないように、引用の形で出す */
-  #makeText { margin: 8px 0; padding: 10px 12px; border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; background: rgba(255,255,255,.07); font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
   html:not(.watch) #pickMake { display: none; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
   td { padding: 3px 8px 3px 0; vertical-align: top; }
@@ -1754,19 +1751,6 @@
       <li style="margin-top:12px">「新しい台本作って」と、動画の URL を送ります。材料集めと台本作りは、リポジトリの手順に沿って進みます。</li>
       <li style="margin-top:12px">声を付けるときは、Claude Code に「声を付けて」と送ります。</li>
       <li style="margin-top:12px">台本ができたら、このアプリの「保存済みから選ぶ」に並びます。台本を押すと、再生が始まります。</li>
-    </ol>
-    <!-- アプリが文を組み立てる道具（［コピー］）。残すかどうかは決めていない（#126）ので、消さずに隠しておく -->
-    <ol id="makeTool" hidden>
-      <li><label for="makeUrl" style="font-size:inherit;color:inherit">YouTube のドライブ動画の URL を入れます。</label>
-        <input type="text" inputmode="url" id="makeUrl" placeholder="https://www.youtube.com/watch?v=…" autocapitalize="off" autocorrect="off" spellcheck="false">
-        <p class="hint">動画が決まっていないときは、URL を入れずに［コピー］を押します。動画の候補を AI エージェントに頼む文がコピーされます。</p></li>
-      <li id="makeKind" style="margin-top:12px;display:none">もう台本がある動画です。作り足す台本の話題を選びます。
-        <label><input type="radio" name="makeKind" value="latest" checked>最新の記事</label>
-        <label><input type="radio" name="makeKind" value="theme">テーマを決める</label>
-        <input type="text" id="makeTheme" placeholder="例：猫、鉄道、昔のゲーム" aria-label="テーマ" style="display:none"></li>
-      <li style="margin-top:12px">［コピー］を押して、AI エージェントに送る文をコピーします。
-        <div id="makeText" role="textbox" aria-readonly="true" aria-label="AI エージェントに送る文"></div>
-        <div class="row"><button id="makeCopy" class="fixed primary">コピー</button></div></li>
     </ol>
     <p class="hint"><a href="https://github.com/kyunkyunpeachdisco-maker/drive-wipe-data-template#台本を作るたびにやること" target="_blank" rel="noopener">Claude Code 以外の AI エージェントで台本を作る手順</a></p>
   </div>
@@ -4638,7 +4622,6 @@ function scriptMenu(x, extra = []) {
     ["プレイリストに保存", () => openSave(x)],
     ["URLで共有", () => openShare(x)],
     ...extra,
-    ...(isOnly(x) && window.__openMake ? [["この動画で台本を作り足す", () => makeFor(x)]] : []),
     ["名前を変更", async () => {
       const cur = isOnly(x) ? (x.info.label || x.key) : scriptTitle(x);
       const name = prompt("表示名を入れてください。", cur);
@@ -4651,9 +4634,6 @@ function scriptMenu(x, extra = []) {
     }],
     ["YouTubeで開く", "https://www.youtube.com/watch?v=" + encodeURIComponent(x.videoId)],
   ];
-}
-function makeFor(x) {
-  window.__openMake("https://www.youtube.com/watch?v=" + x.videoId);
 }
 function favButton(b, x) {
   const paint = () => {
@@ -4775,11 +4755,6 @@ function videoRow(videoId, xs, narrowed) {
   if (open) {
     const kids = el('<div class="kids"></div>');
     for (const x of xs) kids.appendChild(childRow(x));
-    if (window.__openMake) {
-      const add = el('<button type="button" class="add">＋ この動画で台本を作り足す</button>');
-      add.onclick = () => makeFor(xs[0]);
-      kids.appendChild(add);
-    }
     wrap.appendChild(kids);
   }
   return wrap;
@@ -9637,47 +9612,18 @@ $("btnCopy").onclick = async () => {
   });
 
   // 台本の作り方
-  let madeVideos = new Set();   // もう台本がある動画
-  function makeText() {
-    const u = $("makeUrl").value.trim();
-    const id = (u.match(/(?:[?&]v=|youtu\.be\/|\/(?:shorts|embed|live)\/)([\w-]{11})/) || [])[1];
-    const again = !!id && madeVideos.has(id);
-    $("makeKind").style.display = again ? "" : "none";
-    const kind = document.querySelector("[name=makeKind]:checked").value, theme = $("makeTheme").value.trim();
-    $("makeTheme").style.display = kind === "theme" ? "" : "none";
-    $("makeText").textContent = !u ? "候補を出して"
-      : !again ? "この動画で台本と声を作って。" + u
-      : `この動画の台本と声を、${kind === "theme" ? `「${theme || "（テーマ）"}」` : "最新"}の記事で作り足して。` + u;
-    $("makeCopy").textContent = "コピー";
-  }
-  async function openMake(url) {
+  function openMake() {
     $("makeNew").style.display = noRepo() ? "" : "none";
     $("makeOld").style.display = noRepo() ? "none" : "";
     $("makeRepo").textContent = (lsGet("data-repo") || "").split("/").pop() || "drive-wipe-data";
     kgShow(document.createElement("span"), $("makeKgLink"), "repo", location.origin + location.pathname);
     if (!$("makeKgLink").href) { $("makeKgLink").href = "https://kyunkyunpeachdisco-maker.github.io/key-terminal/"; $("makeKgLink").hidden = false; }
-    if (typeof url === "string") $("makeUrl").value = url;
-    madeVideos = new Set(pickItems.map(x => x.videoId));
-    makeText();
     if (!$("makeDlg").open) $("makeDlg").showModal();
-    if (noRepo() || pickItems.length) return;
-    for (const v of Object.values(await readScriptIndex())) if (v.videoId) madeVideos.add(v.videoId);
-    makeText();
   }
-  window.__openMake = url => openMake(url);
-  for (const r of document.querySelectorAll("[name=makeKind]")) r.onchange = makeText;
-  $("makeTheme").oninput = makeText;
-  $("wMake").onclick = openMake;
+  $("wMake").onclick = () => openMake();
   $("pickMake").onclick = () => openMake();
-  $("makeUrl").oninput = makeText;
   $("makeConnect").onclick = () => { $("makeDlg").close(); openSet("キー・ターミナルでリポジトリとトークンを登録してから、［リポジトリから読み込む］を押してください。"); };
   $("makeClose").onclick = () => $("makeDlg").close();
-  $("makeCopy").onclick = async () => {
-    let ok = false;
-    try { await navigator.clipboard.writeText($("makeText").textContent); ok = true; }
-    catch (e) { getSelection().selectAllChildren($("makeText")); try { ok = document.execCommand("copy"); } catch (e2) {} }
-    $("makeCopy").textContent = ok ? "コピーしました" : "コピーできませんでした";
-  };
 
   // iPhoneのSafariは、ページから全画面にできない。ホーム画面から開く方法を案内する
   $("wFs").onclick = () => {

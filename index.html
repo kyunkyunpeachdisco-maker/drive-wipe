@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
   // ふつうに開くと、見るだけの画面になる。台本づくりや細かい設定の画面は ?edit を付けて開く
-  window.APP_VERSION = 'v0.23.20'.startsWith('v') || /^master-/.test('v0.23.20') ? 'v0.23.20' : '開発版';
+  window.APP_VERSION = 'v0.23.21'.startsWith('v') || /^master-/.test('v0.23.21') ? 'v0.23.21' : '開発版';
   // ?v=持ち主/リポジトリ/台本の名前 で開くと、その人が公開した台本を、接続なしで再生する
   (() => {
     const q = new URLSearchParams(location.search);
@@ -611,6 +611,8 @@
   /* 共有URLで開いたとき：自分の台本を選ぶ・作る・つなぐ入口は出さない */
   html.shared #wPick, html.shared #wPick2, html.shared #wMake, html.shared #wStart > a[href="./?edit"],
   html.shared #wSet [data-page="repo"], html.shared #wSet a[href="./?edit"], html.shared #wA2hs { display: none !important; }
+  /* 動画の画面から開いた設定には、データの接続の行を出さない（入口は台本の一覧の設定だけ。#141） */
+  #wSet.from-watch [data-page="repo"] { display: none; }
   #wAbout { display: none; max-width: min(560px, 88%); font-size: 12px; line-height: 1.7; opacity: .9; text-align: left; }
   #wAbout.on { display: block; }
   #wAbout a { color: #cfd0ff; font-size: 12px; overflow-wrap: anywhere; }
@@ -9516,7 +9518,9 @@ $("btnCopy").onclick = async () => {
     $("wSetSave").disabled = !s.on;
     return s;
   }
-  function openSet(msg) {
+  // fromList：台本の一覧の設定から開いたとき。データの接続の行は、そのときだけ出す（#141）
+  function openSet(msg, fromList) {
+    $("wSet").classList.toggle("from-watch", !msg && !fromList);
     showWRepo();
     $("wSetMsg").textContent = msg || "";
     $("wSetMsg").className = "hint";
@@ -9613,7 +9617,7 @@ $("btnCopy").onclick = async () => {
   openPicker = function () { const p = _openPicker(); syncHome(); return p; };
   const syncHome = () => { $("pickClose").style.display = script ? "" : "none"; };
   $("pickDlg").addEventListener("cancel", e => { if (!script) e.preventDefault(); });
-  $("pickSet").onclick = () => openSet();
+  $("pickSet").onclick = () => openSet("", true);
   // ほかのアプリで台本を頼んで戻ってきたら、一覧を読み直す
   let hidAt = 0;
   document.addEventListener("visibilitychange", async () => {

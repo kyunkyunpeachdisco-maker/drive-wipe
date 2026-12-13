@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
   // ふつうに開くと、見るだけの画面になる。台本づくりや細かい設定の画面は ?edit を付けて開く
-  window.APP_VERSION = 'v0.23.15'.startsWith('v') || /^master-/.test('v0.23.15') ? 'v0.23.15' : '開発版';
+  window.APP_VERSION = 'v0.23.16'.startsWith('v') || /^master-/.test('v0.23.16') ? 'v0.23.16' : '開発版';
   // ?v=持ち主/リポジトリ/台本の名前 で開くと、その人が公開した台本を、接続なしで再生する
   (() => {
     const q = new URLSearchParams(location.search);
@@ -1215,7 +1215,8 @@
       <summary>リポジトリとの接続</summary>
       <p id="repoState"></p>
       <p><a id="repoKgLink" class="kgBtn" target="_blank" rel="noopener">キー・ターミナルで設定する</a></p>
-      <p>リポジトリと、アプリがリポジトリを読み書きするためのトークンは、キー・ターミナルに登録します。見る画面の［設定］の［データの接続］と、同じ接続です。リポジトリをまだ作っていないときは、<a href="https://github.com/kyunkyunpeachdisco-maker/drive-wipe-data-template#readme" target="_blank" rel="noopener">準備の手順</a>を開きます。</p>
+      <p>リポジトリとの接続は、キー・ターミナルで設定します。</p>
+      <p>キー・ターミナルで GitHub と連携すると、保存先のリポジトリが作られて、このアプリが鍵を受け取ります。</p>
     </details>
   </section>
   </div>
@@ -1748,6 +1749,14 @@
   </div>
   <div id="makeOld">
     <ol style="padding-left:1.4em;margin:0">
+      <li><a href="https://claude.ai/code" target="_blank" rel="noopener">Claude Code</a> を開いて、リポジトリ（<code id="makeRepo"></code>）を選びます。
+        <p class="hint">リポジトリが表示されないときは、<a id="makeKgLink" target="_blank" rel="noopener">キー・ターミナルで連携する手順</a>を開きます。</p></li>
+      <li style="margin-top:12px">「新しい台本作って」と、動画の URL を送ります。材料集めと台本作りは、リポジトリの手順に沿って進みます。</li>
+      <li style="margin-top:12px">声を付けるときは、Claude Code に「声を付けて」と送ります。</li>
+      <li style="margin-top:12px">台本ができたら、このアプリの「保存済みから選ぶ」に並びます。台本を押すと、再生が始まります。</li>
+    </ol>
+    <!-- アプリが文を組み立てる道具（［コピー］）。残すかどうかは決めていない（#126）ので、消さずに隠しておく -->
+    <ol id="makeTool" hidden>
       <li><label for="makeUrl" style="font-size:inherit;color:inherit">YouTube のドライブ動画の URL を入れます。</label>
         <input type="text" inputmode="url" id="makeUrl" placeholder="https://www.youtube.com/watch?v=…" autocapitalize="off" autocorrect="off" spellcheck="false">
         <p class="hint">動画が決まっていないときは、URL を入れずに［コピー］を押します。動画の候補を AI エージェントに頼む文がコピーされます。</p></li>
@@ -1758,10 +1767,6 @@
       <li style="margin-top:12px">［コピー］を押して、AI エージェントに送る文をコピーします。
         <div id="makeText" role="textbox" aria-readonly="true" aria-label="AI エージェントに送る文"></div>
         <div class="row"><button id="makeCopy" class="fixed primary">コピー</button></div></li>
-      <li style="margin-top:12px"><a href="https://claude.ai/code" target="_blank" rel="noopener">Claude Code</a> を開いて、リポジトリ <code id="makeRepo"></code> を選び、コピーした文を送ります。
-        <p class="hint">リポジトリが表示されないときは、<a href="https://code.claude.com/docs/en/claude-code-on-the-web" target="_blank" rel="noopener">GitHub のアカウントをつなぐ手順</a>を開きます。</p></li>
-      <li style="margin-top:12px">台本と声ができると、AI エージェントから返事が来ます。アプリを開いて、できた台本を押します。
-        <p class="hint">台本が何本もある動画では、動画を押すと、台本が表示されます。</p></li>
     </ol>
     <p class="hint"><a href="https://github.com/kyunkyunpeachdisco-maker/drive-wipe-data-template#台本を作るたびにやること" target="_blank" rel="noopener">Claude Code 以外の AI エージェントで台本を作る手順</a></p>
   </div>
@@ -1837,7 +1842,8 @@
   </div>
   <div class="page" data-name="repo">
     <button type="button" class="sh bk" data-page="main"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="l">データの接続</span></button>
-    <p class="note">台本・音声・アバターを置いているリポジトリと、アプリがリポジトリを読み書きするためのトークンです。どちらも、キー・ターミナルに登録します。</p>
+    <p class="note">リポジトリとの接続は、キー・ターミナルで設定します。</p>
+    <p class="note">キー・ターミナルで GitHub と連携すると、保存先のリポジトリが作られて、このアプリが鍵を受け取ります。</p>
     <p class="note" id="wKgState"></p>
     <a class="sh" id="wKgLink" target="_blank" rel="noopener"><span class="l">キー・ターミナルで設定する</span><span class="v plain">新しいタブで開きます</span></a>
     <div class="form">
@@ -9647,7 +9653,9 @@ $("btnCopy").onclick = async () => {
   async function openMake(url) {
     $("makeNew").style.display = noRepo() ? "" : "none";
     $("makeOld").style.display = noRepo() ? "none" : "";
-    $("makeRepo").textContent = lsGet("data-repo") || "";
+    $("makeRepo").textContent = (lsGet("data-repo") || "").split("/").pop() || "drive-wipe-data";
+    kgShow(document.createElement("span"), $("makeKgLink"), "repo", location.origin + location.pathname);
+    if (!$("makeKgLink").href) { $("makeKgLink").href = "https://kyunkyunpeachdisco-maker.github.io/key-terminal/"; $("makeKgLink").hidden = false; }
     if (typeof url === "string") $("makeUrl").value = url;
     madeVideos = new Set(pickItems.map(x => x.videoId));
     makeText();

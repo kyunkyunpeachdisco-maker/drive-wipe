@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
   // ふつうに開くと、見るだけの画面になる。台本づくりや細かい設定の画面は ?edit を付けて開く
-  window.APP_VERSION = 'v0.23.14'.startsWith('v') || /^master-/.test('v0.23.14') ? 'v0.23.14' : '開発版';
+  window.APP_VERSION = 'master-bc71523'.startsWith('v') || /^master-/.test('master-bc71523') ? 'master-bc71523' : '開発版';
   // ?v=持ち主/リポジトリ/台本の名前 で開くと、その人が公開した台本を、接続なしで再生する
   (() => {
     const q = new URLSearchParams(location.search);
@@ -1950,6 +1950,11 @@ function kgPair() {
     return token ? { repo, token } : null;
   } catch (e) { return null; }
 }
+// キー・ターミナルの GitHub 連携で動いているか（GitHub の応答のときの案内を変える）
+function kgViaLink() {
+  const t = kgPair();
+  try { return !!(t && keygate.getTokenInfo(t.repo, "owner-rw")?.via === "link"); } catch (e) { return false; }
+}
 // トークン・キーの欄なら、使う値を返す。ほかの欄なら null（lsGet が、今までどおり読む）
 function credGet(k, d = "") {
   if (k === "data-repo" || k === "github-pat") {
@@ -1975,6 +1980,7 @@ function kgState(what) {
   try {
     if (repo) {
       const t = kgPair(), info = t && keygate.getTokenInfo(t.repo, "owner-rw");
+      if (t && info?.via === "link") return { on: true, kg: true, text: `キー・ターミナルの GitHub 連携で使えます：${t.repo}` };
       if (t) return { on: true, kg: true, text: `キー・ターミナルで登録済み：${t.repo}（${kgExpText(info?.expires)}）` };
     } else {
       const info = keygate.getKeyInfo(KG_SERVICE[what]);
@@ -3221,9 +3227,10 @@ function repoReady() {
 async function ghError(res) {
   let m = "";
   try { m = (await res.json())?.message || ""; } catch (e) {}
-  if (res.status === 401) return "トークンが正しくありません。キー・ターミナルで、発行し直して登録してください。";
-  if (res.status === 403) return "権限が足りません。トークンの Repository permissions に Contents: Read and write が要ります。";
-  if (res.status === 404) return "リポジトリが見つかりません。名前の綴りと、トークンがそのリポジトリを選んでいるかを確認してください。";
+  const link = typeof kgViaLink === "function" && kgViaLink();
+  if (res.status === 401) return link ? "GitHub 連携が使えなくなっています。キー・ターミナルで、連携を確かめてください。" : "トークンが正しくありません。キー・ターミナルで、発行し直して登録してください。";
+  if (res.status === 403) return link ? "連携でこのリポジトリに書き込めません。キー・ターミナルで、保存先の選び方を確かめてください。" : "権限が足りません。トークンの Repository permissions に Contents: Read and write が要ります。";
+  if (res.status === 404) return link ? "リポジトリが見つかりません。キー・ターミナルで、このリポジトリを保存先に選んであるか確かめてください。" : "リポジトリが見つかりません。名前の綴りと、トークンがそのリポジトリを選んでいるかを確認してください。";
   if (/too large/i.test(m)) return "ファイルが大きすぎてGitHubのAPIで送れません。";
   if (res.status === 413) return "送るデータが大きすぎます。";
   if (res.status === 409 || res.status === 422) return "リポジトリ側が新しくなっています。もう一度押すと最新に合わせて保存します。";
@@ -7766,9 +7773,10 @@ function repoReady() {
 async function ghError(res) {
   let m = "";
   try { m = (await res.json())?.message || ""; } catch (e) {}
-  if (res.status === 401) return "トークンが正しくありません。キー・ターミナルで、発行し直して登録してください。";
-  if (res.status === 403) return "権限が足りません。トークンの Repository permissions に Contents: Read and write が要ります。";
-  if (res.status === 404) return "リポジトリが見つかりません。名前の綴りと、トークンがそのリポジトリを選んでいるかを確認してください。";
+  const link = typeof kgViaLink === "function" && kgViaLink();
+  if (res.status === 401) return link ? "GitHub 連携が使えなくなっています。キー・ターミナルで、連携を確かめてください。" : "トークンが正しくありません。キー・ターミナルで、発行し直して登録してください。";
+  if (res.status === 403) return link ? "連携でこのリポジトリに書き込めません。キー・ターミナルで、保存先の選び方を確かめてください。" : "権限が足りません。トークンの Repository permissions に Contents: Read and write が要ります。";
+  if (res.status === 404) return link ? "リポジトリが見つかりません。キー・ターミナルで、このリポジトリを保存先に選んであるか確かめてください。" : "リポジトリが見つかりません。名前の綴りと、トークンがそのリポジトリを選んでいるかを確認してください。";
   if (/too large/i.test(m)) return "ファイルが大きすぎてGitHubのAPIで送れません。";
   if (res.status === 413) return "送るデータが大きすぎます。";
   if (res.status === 409 || res.status === 422) return "リポジトリ側が新しくなっています。もう一度押すと最新に合わせて保存します。";

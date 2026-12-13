@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
   // ふつうに開くと、見るだけの画面になる。台本づくりや細かい設定の画面は ?edit を付けて開く
-  window.APP_VERSION = 'v0.23.23'.startsWith('v') || /^master-/.test('v0.23.23') ? 'v0.23.23' : '開発版';
+  window.APP_VERSION = 'v0.23.24'.startsWith('v') || /^master-/.test('v0.23.24') ? 'v0.23.24' : '開発版';
   // ?v=持ち主/リポジトリ/台本の名前 で開くと、その人が公開した台本を、接続なしで再生する
   (() => {
     const q = new URLSearchParams(location.search);
@@ -2195,8 +2195,9 @@ function setupPlayer(videoId) {
     videoId,
     width: "100%", height: "100%",
     // 見るだけの画面では、操作は自前の帯で行う。YouTube側の操作は出さない。
-    // 共有で開いた人には、YouTube の操作をそのまま出す（YouTube の決まり）
-    playerVars: window.SHARE ? { playsinline: 1, rel: 0, controls: 1, fs: 0, ...(startPos() >= 1 ? { start: Math.floor(startPos()) } : {}) }
+    // 共有で開いた人にも、YouTube の操作バーは出さない（公式の controls=0。#148）。再生・とばすは動画の外のボタン、一時停止は動画を押す。
+    // 動画の上にアプリの部品を重ねないのは、YouTube の決まり（共有の画面は、動画の外に並べる）
+    playerVars: window.SHARE ? { playsinline: 1, rel: 0, controls: 0, fs: 0, ...(startPos() >= 1 ? { start: Math.floor(startPos()) } : {}) }
       : { playsinline: 1, rel: 0, modestbranding: 1,
                   ...(window.WATCH_MODE ? { controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3 } : {}) },
     events: {
@@ -2229,6 +2230,10 @@ function setupPlayer(videoId) {
           // YouTube の操作で見直すことがある。セリフを初めに戻し、動いた先の時間が来るのを待つ
           if (window.SHARE) { fired = new Set(); seekMark = { to: script?.start || 0, since: 0, ad: false, end: true }; }
           plEnded();
+          // 終わったまま置くと、YouTube の終了画面（関連動画の一覧）が出る。終わりの処理（上）が済んだら、同じ動画を頭出しに戻して出さない（#148）。
+          // 次の動画へ進んだときや、繰り返しで再生し直したときは、何もしない
+          const vid = script?.videoId;
+          setTimeout(() => { try { if (vid && player.getPlayerState() === YT.PlayerState.ENDED && player.getVideoData?.()?.video_id === vid) player.cueVideoById({ videoId: vid, startSeconds: script?.start || 0 }); } catch (err) {} }, 0);
         }
         // 一時停止したまま喋り続けると映像とずれるので止める（小話は、映像と関係がないので続ける）
         if ((e.data === YT.PlayerState.PAUSED && !talkBusy) || e.data === YT.PlayerState.ENDED) {
@@ -8679,6 +8684,8 @@ $("btnCopy").onclick = async () => {
 
   function showStart(on) { $("wStart").classList.toggle("on", on); root.classList.toggle("pre", on); }
   function ytState() { try { return player.getPlayerState(); } catch (e) { return null; } }
+  // 終わったか。終わった動画は頭出しに戻す（#148）ので、終わったあとの頭出しの状態（5）も、終わったものとして扱う
+  const endedNow = () => { const st = ytState(); return st === 0 || (st === 5 && root.classList.contains("ended")); };
   function playing() { return ytState() === 1; }
 
   function togglePlay() {
@@ -8693,7 +8700,7 @@ $("btnCopy").onclick = async () => {
       poke();
       return;
     }
-    if (ytState() === 0) { replay(); return; }
+    if (endedNow()) { replay(); return; }
     try { playing() ? player.pauseVideo() : player.playVideo(); } catch (e) {}
     poke();
   }
@@ -8832,7 +8839,7 @@ $("btnCopy").onclick = async () => {
     if (started && pl && t - pl.at < 180) { pc.textContent = pl.place; pc.classList.add("on"); }
     else pc.classList.remove("on");
     $("wNow").textContent = ti >= 0 ? (topics[ti].title || "") : (pl && t - pl.at < 180 ? pl.place : "");
-    const st = ytState(), again = started && st === 0, icon = playing() ? BIG_PAUSE : again ? BIG_AGAIN : BIG_PLAY;
+    const st = ytState(), again = started && endedNow(), icon = playing() ? BIG_PAUSE : again ? BIG_AGAIN : BIG_PLAY;
     if (ctlIcon !== icon) { ctlIcon = icon; $("cPlay").innerHTML = icon; }
     $("wCtl").classList.toggle("on", started);
     // 動画が止まっているあいだは、操作を出したままにする（読み込みや広告と、小話で待たせているあいだは出さない）
@@ -8908,7 +8915,7 @@ $("btnCopy").onclick = async () => {
     const max = dur && (!want || Math.abs(dur - want) <= Math.max(5, want * 0.02)) ? dur : total;
     const to = Math.max(0, Math.min(max || Infinity, (same ? skipRun.to : t) + d));
     skipRun = { to, sum: (same ? skipRun.sum : 0) + d, at: now };
-    try { player.seekTo(to, true); if (ytState() === 0) player.playVideo(); } catch (e) {}
+    try { player.seekTo(to, true); if (endedNow()) player.playVideo(); } catch (e) {}
     if (show) flash(skipRun.sum, show === "tap"); else poke();
     if (show === "key") poke();
   }

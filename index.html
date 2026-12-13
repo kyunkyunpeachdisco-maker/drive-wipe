@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
   // ふつうに開くと、見るだけの画面になる。台本づくりや細かい設定の画面は ?edit を付けて開く
-  window.APP_VERSION = 'master-bc71523'.startsWith('v') || /^master-/.test('master-bc71523') ? 'master-bc71523' : '開発版';
+  window.APP_VERSION = 'v0.23.15'.startsWith('v') || /^master-/.test('v0.23.15') ? 'v0.23.15' : '開発版';
   // ?v=持ち主/リポジトリ/台本の名前 で開くと、その人が公開した台本を、接続なしで再生する
   (() => {
     const q = new URLSearchParams(location.search);
@@ -4047,7 +4047,7 @@ let tickRAF = 0;
 // 広告中は YouTube から「再生中」の合図が来ないが、時間だけは広告のものになることがある（iPhone）
 // seekMark は、自分で動かした先。再生がそこに着くまでは、時間の飛びを広告と決めつけない
 let seekMark = null, adHold = null;
-function noteSeek(to) { seekMark = { to: +to || 0, since: 0, ad: false }; adHold = null; }
+function noteSeek(to) { seekMark = { to: +to || 0, since: 0, ad: false, at: Date.now() }; adHold = null; }
 // 動かした先に着いたか。着く前に来るのは、動かす前の古い時間か、動かした直後の広告の時間
 function seekArrived(t) {
   const m = seekMark;
@@ -8803,6 +8803,14 @@ $("btnCopy").onclick = async () => {
     if (started && playing() && $("wStart").classList.contains("on")) showStart(false);   // 一覧から選んで始まったとき
     let t = 0;
     try { t = player.getCurrentTime() || 0; } catch (e) {}
+    // 動かした先にまだ着いていないとき・途中の広告を待っているときは、YouTube の時計（広告なら0からの時間）でなく、本編の時刻を出す（#103）
+    if (window.WATCH_MODE) {
+      // 動かす指示が捨てられたときに、ずっと行き先を出し続けないよう、動かしてから5秒まで。広告（長さが台本と違う）の間は、5秒を過ぎても
+      let adClock = false;
+      try { const d = player.getDuration() || 0, want = script.meta?.duration || 0; adClock = !!(d && want && Math.abs(d - want) > Math.max(5, want * 0.02)); } catch (e) {}
+      if (seekMark && seekMark.at && (adClock || Date.now() - seekMark.at < 5000) && Math.abs(t - seekMark.to) > 3) t = seekMark.to;
+      else if (adHold) t = adHold.from;
+    }
     const f = total ? Math.min(1, t / total) : 0;
     if (!dragging && !root.classList.contains("brk")) {
       $("wPlayed").style.width = (f * 100) + "%";

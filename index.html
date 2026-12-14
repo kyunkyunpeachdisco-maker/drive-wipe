@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
   // ふつうに開くと、見るだけの画面になる。台本づくりや細かい設定の画面は ?edit を付けて開く
-  window.APP_VERSION = 'v0.23.25'.startsWith('v') || /^master-/.test('v0.23.25') ? 'v0.23.25' : '開発版';
+  window.APP_VERSION = 'v0.23.26'.startsWith('v') || /^master-/.test('v0.23.26') ? 'v0.23.26' : '開発版';
   // ?v=持ち主/リポジトリ/台本の名前 で開くと、その人が公開した台本を、接続なしで再生する
   (() => {
     const q = new URLSearchParams(location.search);
@@ -30,6 +30,8 @@
     }
   })();
   window.WATCH_MODE = !!window.SHARE || !new URLSearchParams(location.search).has("edit");
+  // #i=…（キー・ターミナルが作る、友達の台本を見るための招待リンク）は、読むだけのトークンが入るので、すぐアドレス欄から消す
+  if (/^#i=./.test(location.hash) && !window.SHARE) { window.__invite = location.hash.slice(3); history.replaceState(null, "", location.pathname + location.search); }
   // ?t=秒 で、その所から始める（YouTube と同じ）
   { const t = new URLSearchParams(location.search).get("t"); if (/^\d{1,6}$/.test(t || "")) window.LINK_T = +t; }
   if (window.SHARE) document.documentElement.classList.add("shared");
@@ -243,6 +245,13 @@
   #pickTop .tools { display: flex; gap: 8px; margin-top: 8px; }
   #pickQ { flex: 1; min-width: 0; width: auto; padding: 8px 14px; border: 1px solid var(--line); border-radius: 20px; background: var(--panel); color: var(--fg); -webkit-appearance: none; appearance: none; }
   #pickSort { width: auto; flex: 0 0 auto; padding: 8px; }
+  #pickSrc { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+  #pickSrc[hidden] { display: none; }
+  #pickSrcSel { flex: 1; min-width: 0; padding: 8px; }
+  #pickSrcOff { flex: 0 0 auto; }
+  /* 友達の台本を見ている間は、書き込む操作と、自分の保存先につながる入口を出さない */
+  html.friend #pickTabs, html.friend #pickFoot, html.friend #wShare, html.friend #iShare, html.friend #wMake,
+  html.friend #wDesc .artShare, html.friend #wSet [data-page="repo"], html.friend .fav { display: none !important; }
   #pickFilters { position: relative; display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
   #pickFilters > button { border-radius: 16px; padding: 6px 12px; font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #pickFilters > button.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
@@ -1664,6 +1673,7 @@
       <div id="pickTabs"><button type="button" data-view="scripts">台本</button><button type="button" data-view="lists">プレイリスト</button></div>
       <button id="pickClose">閉じる</button>
       <button type="button" id="pickSet" title="設定" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
+    <div id="pickSrc" hidden><select id="pickSrcSel" aria-label="誰の台本を見るか"></select><button type="button" id="pickSrcOff" hidden>一覧から外す</button></div>
     <div class="tools">
       <input type="search" id="pickQ" placeholder="検索" aria-label="台本を検索" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
       <select id="pickSort" aria-label="並び順"><option value="new">新しい順</option><option value="old">古い順</option><option value="recent">最近見た順</option><option value="name">名前順</option><option value="short">短い順</option><option value="long">長い順</option></select>
@@ -1675,6 +1685,17 @@
   <div id="pickFoot"><button id="pickMake">台本の作り方</button>
     <a href="./?edit">声・アバターの設定</a>
     <button id="pickFix" class="primary" style="display:none">接続を直す</button></div>
+</dialog>
+
+<!-- 友達の台本の招待リンク（#i=）を開いたとき -->
+<dialog id="frDlg">
+  <h2 style="margin-top:0;font-size:17px">招待リンク</h2>
+  <p id="frText"></p>
+  <p class="hint" id="frSub"></p>
+  <div class="row" style="margin-top:12px">
+    <button id="frOk" class="fixed primary">見られるようにする</button>
+    <button id="frNo" class="fixed">やめる</button>
+  </div>
 </dialog>
 
 <!-- 概要 -->
@@ -1943,6 +1964,8 @@ function kgViaLink() {
 // トークン・キーの欄なら、使う値を返す。ほかの欄なら null（lsGet が、今までどおり読む）
 function credGet(k, d = "") {
   if (k === "data-repo" || k === "github-pat") {
+    const f = window.__friend;   // 友達の台本を見ている間は、そのリポジトリと読むだけのトークンで読む
+    if (f && window.WATCH_MODE && !window.SHARE) return k === "data-repo" ? f.repo : f.token;
     const t = kgPair();
     return t ? (k === "data-repo" ? t.repo : t.token) : lsOld(k, d);
   }
@@ -2059,7 +2082,7 @@ function loadScript(data, remember = true) {
   if (!data || !Array.isArray(data.items)) throw new Error("台本の形式が違います（items がありません）。");
   if (!data.videoId) throw new Error("videoId がありません。");
   // 開き直すたびに読み込ませるのは手間なので、端末に残す
-  if (remember) idbSet("script", data).catch(() => {});
+  if (remember && !window.__friend) idbSet("script", data).catch(() => {});
   script = data;
   cueBase += 100000;
   noteSeek(startPos());
@@ -3217,7 +3240,16 @@ function repoReady() {
   if (!r || !p) throw new Error("キー・ターミナルで、GitHub と連携します。");
   return r;
 }
+// 友達の台本を見ている間は、リポジトリに書き込まない（友達のトークンは読むだけ）
+function friendGuard() {
+  if (window.__friend) throw new Error("友達の台本は見るだけなので、保存は自分の台本でだけできます。台本の一覧の上の欄で「自分の台本」に切り替えてください。");
+}
 async function ghError(res) {
+  const f = window.__friend;
+  if (f) {
+    if ((res.status === 403 || res.status === 429) && res.headers.get("x-ratelimit-remaining") === "0") return "GitHub の回数の上限に達しました。しばらく待ってから、もう一度開いてください。";
+    if (res.status === 401 || res.status === 403 || res.status === 404) return `「${f.name}」の台本を読めなくなりました。渡した人が渡すのをやめたか、期限が切れています。続けて見るには、渡した人に新しい招待リンクを頼んでください。`;
+  }
   let m = "";
   try { m = (await res.json())?.message || ""; } catch (e) {}
   const link = typeof kgViaLink === "function" && kgViaLink();
@@ -3247,6 +3279,7 @@ async function ghGetRaw(path) {
   return new Uint8Array(await res.arrayBuffer());
 }
 async function ghPut(path, bytes, message, sha) {
+  friendGuard();
   const send = s => fetch(`${GH}/repos/${repoReady()}/contents/${path}`, {
     method: "PUT",
     headers: { ...ghHeaders(), "content-type": "application/json" },
@@ -3512,6 +3545,7 @@ $("btnSyncPush").onclick = async () => {
   } finally { btn.disabled = false; }
 };
 $("btnSyncPull").onclick = async () => {
+  if (window.__friend) return;   // 友達の台本を見ている間は、自分の端末のアバター・設定に取り込まない
   const btn = $("btnSyncPull");
   btn.disabled = true;
   try {
@@ -4465,6 +4499,7 @@ async function readJson(path) {
   return { data: JSON.parse(new TextDecoder().decode(bytes)), sha: j.sha };
 }
 function changeJson(path, message, fn) {
+  friendGuard();
   const run = async () => {
     for (let n = 0; ; n++) {
       const { data, sha } = await readJson(path);
@@ -4537,7 +4572,7 @@ async function openPicker() {
     if (seq !== pickSeq) return;
     inheritPos(idx);
     files = files.filter(f => f.name.endsWith(".json") && f.name !== "_index.json");
-    if (!files.length) { $("pickHint").textContent = "まだ台本が保存されていません。台本を作ってから「リポジトリに保存」を押してください。"; return; }
+    if (!files.length) { $("pickHint").textContent = window.__friend ? `「${window.__friend.name}」の台本は、まだ1本もありません。台本ができると、ここに並びます。` : "まだ台本が保存されていません。台本を作ってから「リポジトリに保存」を押してください。"; return; }
     const dirs = voices && new Set(voices.filter(v => v.type === "dir").map(v => v.name));
     pickItems = files.map(f => {
       const key = f.name.replace(/\.json$/, "");
@@ -4556,7 +4591,7 @@ async function openPicker() {
     if (!t) continue;
     x.info.label = t;
     if (seq === pickSeq) renderPicker();
-    try { await saveScriptInfo(x.key, { label: t }); } catch (e) {}
+    if (!window.__friend) try { await saveScriptInfo(x.key, { label: t }); } catch (e) {}
   }
 }
 
@@ -4626,6 +4661,7 @@ function toggleMenu(wrap, button, build) {
   wrap.appendChild(m);
 }
 function scriptMenu(x, extra = []) {
+  if (window.__friend) return [["YouTubeで開く", "https://www.youtube.com/watch?v=" + encodeURIComponent(x.videoId)]];
   return [
     ["プレイリストに保存", () => openSave(x)],
     ["URLで共有", () => openShare(x)],
@@ -5017,6 +5053,7 @@ async function readText(path) {
   return { text: new TextDecoder().decode(Uint8Array.from(atob((j.content || "").replace(/\s/g, "")), c => c.charCodeAt(0))), sha: j.sha };
 }
 async function changeText(path, message, fn) {
+  friendGuard();
   for (let n = 0; ; n++) {
     const { text, sha } = await readText(path);
     const next = fn(text);
@@ -7808,6 +7845,7 @@ async function ghGetText(path) {
   return new TextDecoder().decode(await res.arrayBuffer());
 }
 async function ghPutText(path, text, message, sha) {
+  friendGuard();
   const bytes = new TextEncoder().encode(text);
   const send = s => fetch(`${GH}/repos/${repoReady()}/contents/${path}`, {
     method: "PUT",
@@ -9764,6 +9802,75 @@ $("btnCopy").onclick = async () => {
   };
   recvByHash();
   addEventListener("hashchange", recvByHash);   // 開いたままの画面で、もう一度 #receive を開いたとき
+
+  // ---- 友達の台本（キー・ターミナルが作る招待リンク #i=） ----
+  // リンクには { r：リポジトリ, t：読むだけのトークン, n：名前 } が入る（先頭 z＝deflate-raw、j＝そのまま、base64url。本当にあった怖いスープと同じ形）。
+  // 受け取った友達は、この端末の drive-wipe-friends に覚える。選んでいる間だけ、credGet がそのリポジトリとトークンを返す（覚えない。開き直すと自分の台本に戻る）
+  if (!window.SHARE) {
+    const FR_KEY = LS + "friends";
+    const frLoad = () => { try { const a = JSON.parse(localStorage.getItem(FR_KEY) || "[]"); return Array.isArray(a) ? a.filter(f => f && /^[\w.-]+\/[\w.-]+$/.test(f.repo) && typeof f.token === "string" && f.token && typeof f.name === "string") : []; } catch (e) { return []; } };
+    const frSave = a => { try { localStorage.setItem(FR_KEY, JSON.stringify(a)); return true; } catch (e) { return false; } };
+    const ownRepo = () => { const t = kgPair(); return t ? t.repo : lsOld("data-repo"); };
+    const paintSrc = () => {
+      const fr = frLoad(), cur = window.__friend;
+      $("pickSrc").hidden = !fr.length;
+      $("pickSrcSel").replaceChildren(new Option("自分の台本", ""), ...fr.map(f => new Option(`「${f.name}」の台本`, f.repo)));
+      $("pickSrcSel").value = cur ? cur.repo : "";
+      $("pickSrcOff").hidden = !cur;
+    };
+    const useFriend = f => {
+      window.__friend = f || null;
+      root.classList.toggle("friend", !!f);
+      if (f) pickView = "scripts";   // プレイリストは、自分の台本でだけ使う
+      paintSrc();
+      return openPicker();
+    };
+    $("pickSrcSel").onchange = () => useFriend(frLoad().find(f => f.repo === $("pickSrcSel").value));
+    $("pickSrcOff").onclick = () => {
+      const f = window.__friend; if (!f) return;
+      if (!confirm(`「${f.name}」の台本を、一覧から外します。もう一度見るときは、招待リンクを開き直してください。`)) return;
+      frSave(frLoad().filter(x => x.repo !== f.repo));
+      useFriend(null);
+    };
+    paintSrc();
+    const decode = async code => {
+      const b = atob(code.slice(1).replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (code.length - 1) % 4) % 4));
+      let bytes = Uint8Array.from(b, c => c.charCodeAt(0));
+      if (code[0] === "z") bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+      else if (code[0] !== "j") throw new Error("form");
+      return JSON.parse(new TextDecoder().decode(bytes));
+    };
+    // 知らせ・確かめの窓。ok を渡さないときは［閉じる］だけ
+    const frAsk = (text, sub, ok) => {
+      $("frText").textContent = text; $("frSub").textContent = sub || ""; $("frSub").hidden = !sub;
+      $("frOk").hidden = !ok; $("frNo").textContent = ok ? "やめる" : "閉じる";
+      $("frOk").onclick = () => { $("frDlg").close(); ok(); };
+      $("frNo").onclick = () => $("frDlg").close();
+      if (!$("frDlg").open) $("frDlg").showModal();
+    };
+    const takeInvite = async code => {
+      let d = null;
+      try { d = await decode(code); } catch (e) {}
+      if (!d || typeof d.r !== "string" || !/^[\w.-]+\/[\w.-]+$/.test(d.r) || typeof d.t !== "string" || !d.t)
+        return frAsk("招待リンクの形が正しくありません。渡した人に、リンクをもう一度送ってもらってください。");
+      const name = String(d.n || d.r).replace(/[<>&"'`]/g, "").slice(0, 40) || d.r;
+      if (d.r === ownRepo()) return frAsk("これは、あなた自身の台本の招待リンクです。自分の台本は、台本の一覧で見られます。");
+      frAsk(`「${name}」の台本を、見られるようにしますか？`, "読むだけです。あなたの台本と設定は、今のまま使えます。", async () => {
+        const f = { repo: d.r, token: d.t, name };
+        if (!frSave([...frLoad().filter(x => x.repo !== d.r), f])) return frAsk("この端末に覚えられませんでした。ブラウザの設定で、このページのデータの保存が止まっていないかを確かめてから、招待リンクをもう一度開いてください。");
+        await useFriend(f);
+        dlgToast(`「${name}」の台本を開きました。自分の台本には、一覧の上の欄で戻れます。`);
+      });
+    };
+    if (window.__invite) { const c = window.__invite; window.__invite = ""; setTimeout(() => takeInvite(c), 0); }
+    // 開いたままの画面で、招待リンクを開いたとき
+    addEventListener("hashchange", () => {
+      if (!/^#i=./.test(location.hash)) return;
+      const c = location.hash.slice(3);
+      history.replaceState(null, "", location.pathname + location.search);
+      takeInvite(c);
+    });
+  }
   setTimeout(() => {
     syncHome();
     if (script) { if (!started) build(); return; }
